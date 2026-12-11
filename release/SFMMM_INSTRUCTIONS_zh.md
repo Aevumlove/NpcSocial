@@ -3,6 +3,11 @@
 > 一个游戏内双身份社交平台与 3D 线下 NPC 互动 Mod。  
 > 在游戏里内置了「现实熟人私聊（Message）」与「里世界匿名社区（Skyline）」双端体验，并把在线聊天、P 键拍照、AI 识图、路人目击偷拍与 3D 线下见面打通。
 
+## 开源仓库
+
+- **GitHub（MIT License）**：https://github.com/Aevumlove/NpcSocial
+- 欢迎开发者 Fork、提 Issue 或提交 PR（含完整源码、参数化编译脚本与 IL2CPP 开发避坑指南）。
+
 ---
 
 ## v0.1.1 热修更新日志
