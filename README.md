@@ -1,98 +1,103 @@
+**English** | [简体中文](README_zh.md)
+
 # NpcSocial (`v0.1.1`)
 
-《Secret Flasher Manaka》的游戏内 **双身份 AI 社交平台 + 3D NPC 实体互动** BepInEx 6 (IL2CPP) Mod。
+An in-game **dual-identity AI social platform + 3D physical NPC interaction** mod for *Secret Flasher Manaka* (`BepInEx 6 IL2CPP`).
 
-无需外部 Node.js 后端，单 DLL 即装即用；未配置 API Key 时内置本地测试回复，接入任意 OpenAI 兼容接口（与可选副裁判/识图模型）即可解锁完整 AI 对话、记忆提炼、多模态识图与后台动态生成。
+No external Node.js server required — ships as a single DLL (`NpcSocial.dll`). Works out of the box with built-in local fallback replies when no API key is configured, and unlocks full LLM conversations, async relationship/memory judging, multimodal vision recognition, and live community feed generation when connected to any OpenAI-compatible endpoint.
 
----
-
-## 核心特性
-
-- **双身份社交系统**：
-  - **现实侧 `Message`**：与现实熟人（`藤原凛`、`白石彩` 等）私聊/群聊、线下见面、好感/信任/欲望与怀疑值机制；当怀疑值升高时触发否认/岔开话题/坦白等掉马危机应对（按是否存在 Skyline 知名度智能区分台词）。
-  - **里世界 `Skyline`**：匿名账号 `M-chan`（初始搭档 `Ren`），支持发动态、配图、评论、点赞、搜索、拉黑与热帖联动。
-- **混合性别背景板社区 & 懒转正**：定时由 AI 生成背景网友发帖与互动，点进任意网友主页发起私聊即可转正为长期联系人并约到 3D 线下。
-- **真 3D 自由拍照（`P` 键）+ 本地相册 + AI 识图**：支持时间流动 / 长按时停抓拍，自动写入相册并支持多模态识图与私聊/发帖配图。
-- **路人目击偷拍**：在室外露出被路人发现时有概率触发路人静默抓拍并发布到 Skyline（内置 `Physics.Raycast` 视线避障，防止贴墙拍出纯墙废片）。
-- **3D NPC 实体陪伴玩法**：约出角色走近交互，支持当面聊、一起逛街（跨场景切图跟随 & 地点打卡）、一起合照、帮我望风（排除同行 NPC 后的真实路人距测）、3 种现场挑战及可选开启的亲密互动（`EnableIntimateMode`）。
-- **双模型分工 & 自定义核心提示词 `[AI_Prompt]`**：支持主写手与副裁判/识图模型独立配置，并提供 `BepInEx/config/NpcSocial/custom_prompt.txt` 与设置页前置/后置/模板替换模式。
+> Note: The in-game UI and default character prompts are currently written in Simplified Chinese (`zh-CN`). Contributions and PRs for localization or older BepInEx compatibility are very welcome!
 
 ---
 
-## 运行环境与前置依赖
+## Core Features
 
-- **游戏版本**：`Secret Flasher Manaka` v1.1.3（Unity 2022.3.62 / IL2CPP）
-- **必需前置**：
-  - `BepInEx 6 (Unity.IL2CPP)` —— 推荐 `be.788+`
-  - `SFM_custom_mission_v2.dll` (`2.4.0`) —— 提供手机入口、字体与基础交互封装
-- **可选适配**：`PhotoMode.dll`（存在时自动设为软前置并在打开手机时屏蔽 B 键拍照误触）
+- **Dual-Identity Social System (`Message` / `Skyline`)**:
+  - **Real-Life Side (`Message`)**: Private DMs and group chats with real-life acquaintances (`藤原凛`, `白石彩`, etc.), tracking Affection, Trust, Desire, and **Suspicion**. Rising suspicion triggers confrontation crisis cards (`Deny` / `Deflect` / `Confess`) whose dialogue adapts dynamically depending on whether you actually have notoriety on Skyline.
+  - **Secret Online Side (`Skyline`)**: Anonymous account `M-chan` (initial partner `Ren`), supporting posts, photo attachments, comments, likes, search, user blocking, and exposure risk tied back to real life.
+- **Mixed-Gender AI Background Community & Lazy Promotion**: Background NPCs periodically publish posts and interact; open any background user's profile and chat directly to promote them into a persistent contact whom you can invite into the 3D scene.
+- **3D Free Camera (`P` key) + Local Album + AI Vision**: Tap `P` for live-time snapshots or hold `P` for time-stop framing. Photos are saved locally, analyzed by an optional Vision model, and understood by NPCs when sent in DMs or posts.
+- **Passerby Witness Candid Photos**: Exposing in public while spotted can trigger a silent passerby snapshot posted onto Skyline (with `Physics.Raycast` line-of-sight wall/obstacle avoidance).
+- **3D Physical NPC Interactions**: Invite contacts into public stages to walk over, chat face-to-face, hang out together (with **cross-stage following** and date spot reactions), take co-photos, ask them to **keep lookout** (excluding the companion NPC when scanning nearby passersby), take on **3 live dares**, and optionally enable `EnableIntimateMode` at high relationship tiers.
+- **Dual Writer / Judge Models & Custom System Prompt (`[AI_Prompt]`)**: Configure separate Writer and Judge/Vision endpoints, plus custom system prompt injection (`prepend` / `append` / `replace`) directly in Settings or via multi-line `BepInEx/config/NpcSocial/custom_prompt.txt`.
 
 ---
 
-## 模块结构（22 个 `.cs` 源码文件）
+## Requirements
 
-| 文件 | 职责 |
+- **Game Version**: *Secret Flasher Manaka* `v1.1.3` (`Unity 2022.3.62`, IL2CPP)
+- **Required Dependencies**:
+  - `BepInEx 6 (Unity.IL2CPP)` — `be.788+` recommended
+  - `SFM_custom_mission_v2.dll` (`v2.4.0`) — phone app entry point, fonts, and NPC/player helpers
+- **Optional Compatibility**:
+  - `PhotoMode.dll` — automatically registered as a soft dependency and suppressed while the NpcSocial UI is open so typing `B` does not trigger PhotoMode
+
+---
+
+## Project Structure (22 `.cs` Source Files)
+
+| File | Responsibility |
 |---|---|
-| `Plugin.cs` | BepInEx 插件入口、配置绑定（`Controls` / `UI` / `Gameplay` / `AI` / `AI_Judge` / `AI_Prompt`）与显式 Harmony 补丁注册 |
-| `SocialModels.cs` | 存档、联系人、动态帖、评论、相册、背景账号与群聊数据结构 |
-| `SocialStore.cs` | `save.json` 线程安全持久化、预设角色、外观池与背景网友转正逻辑 |
-| `ChatService.cs` | OpenAI 兼容写手/裁判/Vision 识图请求、异步好感/怀疑度/记忆判定、自定义提示词注入、掉马危机结算 |
-| `NpcPresenceManager.cs` | 3D `Object_NPC` 生成（含 `IncRef/DecRef` 生命周期）、寻路、近身交互菜单、望风检测、切图跟随与现场挑战 |
-| `NpcBeaconHud.cs` | 3D 场景精简半透明浮标与右上角状态角标（近身 4.8m 内自动隐藏） |
-| `AmbientDirector.cs` | 偶遇、主动私信与 Skyline 背景网友自动发帖调度 |
-| `WitnessPaparazziDirector.cs` | 室外露出被发现时的路人静默偷拍与 `Physics.Raycast` 避障取景 |
-| `PhotoService.cs` | 独立虚拟相机离屏渲染拍照与本地相册 PNG 保存 |
-| `PhotoCameraDirector.cs` | `P` 键自由取景相机控制（WASD/鼠标视角/滚轮缩放/时停） |
-| `SocialApp.cs` | 注册到 `SFM_custom_mission_v2` 手机桌面入口 |
-| `SocialOverlay.cs` | 手机界面开关状态、鼠标锁定保存/恢复与关闭后防串键缓冲期 |
-| `SocialOverlayView.cs` | 主窗口框架、顶部栏、桌面屏幕、输入焦点判定与全局按键处理 |
-| `SocialOverlayView.Feed.cs` | Skyline / 现实动态流、发帖编辑器与帖子详情页 |
-| `SocialOverlayView.Chat.cs` | 私信列表、泡泡聊天、危机摊牌卡与多人主题群聊 |
-| `SocialOverlayView.Album.cs` | 本地相册浏览、大图灯箱、AI 识图与选图配图 |
-| `SocialOverlayView.Extras.cs` | 通知中心、路人个人主页与转正交互 |
-| `SocialOverlayView.ProfileSettings.cs` | 个人档案编辑、主/副 AI 设置、`[AI_Prompt]` 管理与数据清理 |
-| `UiKit.cs` | UGUI / TextMeshPro 组件封装 |
-| `ActionFactories.cs` | IL2CPP `UnityAction` / `Il2CppSystem.Action` 委托桥接 |
-| `InputAndCursorPatch.cs` | 鼠标显隐、镜头冻结、`InputResolver`、`InputManager` 与菜单/`CMv2`/`PhotoMode` 按键隔离补丁 |
-| `TickPatch.cs` | 挂接 `PluginGUI.Update` 的主线程队列与游戏内各子系统帧更新 |
+| `Plugin.cs` | BepInEx plugin entry point, config bindings (`Controls` / `UI` / `Gameplay` / `AI` / `AI_Judge` / `AI_Prompt`), explicit Harmony patch registration |
+| `SocialModels.cs` | Data models for saves, contacts, posts, comments, album photos, ambient accounts, and chat rooms |
+| `SocialStore.cs` | Thread-safe `save.json` persistence, default presets, appearance pools, and ambient-to-contact promotion |
+| `ChatService.cs` | OpenAI-compatible Writer/Judge/Vision HTTP client, async relationship/suspicion/memory judging, custom prompt injection, and crisis resolution |
+| `NpcPresenceManager.cs` | 3D `Object_NPC` spawning (`IncRef`/`DecRef`), pathing, native interaction menu, lookout detection, cross-stage following, and dares |
+| `NpcBeaconHud.cs` | Compact, translucent 3D nameplate pill & top-right status chip (auto-hides within `4.8m`) |
+| `AmbientDirector.cs` | Random encounters, proactive DMs, and scheduled AI background community posts |
+| `WitnessPaparazziDirector.cs` | Public exposure passerby candid photography with `Physics.Raycast` occlusion checks |
+| `PhotoService.cs` | Off-screen virtual camera rendering and local PNG album storage |
+| `PhotoCameraDirector.cs` | `P`-key free camera controller (WASD, look, zoom, time-stop) |
+| `SocialApp.cs` | App button registration inside `SFM_custom_mission_v2` phone GUI |
+| `SocialOverlay.cs` | Overlay open/close lifecycle, cursor lock/visibility preservation, and anti-bleed input grace window |
+| `SocialOverlayView.cs` | Main shell, top bar, home screen, input focus detection, and global key handling |
+| `SocialOverlayView.Feed.cs` | Skyline / local feed stream, post composer, and post detail view |
+| `SocialOverlayView.Chat.cs` | DM list, bubble chat view, exposure crisis cards, and multi-NPC group chat rooms |
+| `SocialOverlayView.Album.cs` | Local photo album browser, lightbox viewer, AI vision trigger, and photo picker |
+| `SocialOverlayView.Extras.cs` | Notifications center, user profile pages, and background-user promotion |
+| `SocialOverlayView.ProfileSettings.cs` | Profile editor, Writer/Judge AI settings, `[AI_Prompt]` controls, and granular data reset |
+| `UiKit.cs` | UGUI / TextMeshPro builder utilities |
+| `ActionFactories.cs` | IL2CPP `UnityAction` / `Il2CppSystem.Action` delegate bridges |
+| `InputAndCursorPatch.cs` | Cursor, camera lock, `InputResolver`, `InputManager`, menu, and `CMv2`/`PhotoMode` shortcut-isolation Harmony patches |
+| `TickPatch.cs` | `PluginGUI.Update` hook driving main-thread dispatch and subsystem ticks |
 
 ---
 
-## 本地编译方式
+## Building from Source
 
-项目使用 **C# 5 (`/langversion:5`)**（通过系统自带 .NET Framework `csc.exe` 编译，直接引用游戏运行时 `.NET 6` 与 `BepInEx\interop` 程序集，无需额外安装完整 .NET SDK）：
+This project targets **C# 5 (`/langversion:5`)** using the built-in .NET Framework `csc.exe` compiler while referencing the game's `.NET 6` and `BepInEx\interop` assemblies — no separate Visual Studio or full .NET SDK installation required:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\SecretFlasherManaka"
 ```
 
-也支持通过环境变量或额外参数指定路径：
+Or via environment variable:
 
 ```powershell
 $env:SFM_GAME_DIR = "D:\Games\SecretFlasherManaka"
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-如果系统自带的 `.NET 6` 运行时不在默认 `C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.*`（且游戏目录下无 `dotnet\`），可加 `-DotNetDir "你的 .NET 6 目录"`。  
-编译成功后会输出到 `bin\NpcSocial.dll`，复制到游戏 `BepInEx\plugins\NpcSocial.dll` 即可运行。
+If your `.NET 6` shared runtime is not under `C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.*` (and not bundled under `<GameDir>\dotnet`), pass `-DotNetDir "C:\path\to\dotnet6"`.  
+Output is written to `bin\NpcSocial.dll`. Copy it into `<GameDir>\BepInEx\plugins\NpcSocial.dll` to install.
 
 ---
 
-## 二次开发 / IL2CPP 避坑指南
+## Contributor & IL2CPP Guardrails
 
-欢迎提 Issue 或 PR，改动核心逻辑前请务必注意以下 IL2CPP 坑点：
+Issues and PRs are welcome! Before modifying core systems, please keep these IL2CPP pitfalls in mind:
 
-1. **保持 C# 5 语法**：构建脚本使用 `/langversion:5`，请勿使用 `?.`、`$""`、`out var`、表达式体成员或模式匹配。
-2. **`Object_NPC` 引用计数**：通过 `SFM_custom_mission_v2.Objects.Object_NPC` 生成的 3D NPC 继承自 `ProgramReferencedObject`，生成后必须调用 `IncRef()`，清理时调用 `DecRef()`，否则会在下一帧被本体 `CleanupObjects()` 销毁。
-3. **慎用底层原生 Harmony 补丁**：
-   - 切勿 hook `CursorController.OnUpdate`（在部分环境下第一帧会触发 `AccessViolationException / 0xc0000005`）；
-   - 切勿全局 hook `ButtonControl.get_isPressed` / `get_wasPressedThisFrame` 或 `UnityEngine.Input.GetKey*`（易导致 `be.738` 栈溢出并误伤 `TMP_InputField` 打字）；
-   - 如需屏蔽快捷键，请在游戏逻辑层（`InputManager.IsDown*`、`*View.Open`、`InputResolver.Resolve`）处理，并用显式补丁列表逐一挂载；
-   - 不要调用 `Camera.allCameras`（`unity-libs` 与 `interop` 的返回数组类型签名不一致，运行时会报 `MissingMethodException`）。
-4. **隐私安全**：提交 PR 时请勿携带个人 `*.cfg`、API Key、`save.json` 或截图文件。
+1. **Keep C# 5 syntax**: `build.ps1` compiles with `/langversion:5`. Avoid `?.`, `$""` interpolation, `out var`, expression-bodied members, and pattern matching.
+2. **`Object_NPC` Reference Counting**: `SFM_custom_mission_v2.Objects.Object_NPC` inherits from `ProgramReferencedObject`. Always call `IncRef()` right after spawning and `DecRef()` on cleanup, or `Engine.CleanupObjects()` will destroy the NPC on the next frame.
+3. **Avoid risky low-level Harmony detours**:
+   - Do **not** hook `CursorController.OnUpdate` (triggers `AccessViolationException / 0xc0000005` on frame 1 in some environments).
+   - Do **not** globally hook `ButtonControl.get_isPressed` / `get_wasPressedThisFrame` or `UnityEngine.Input.GetKey*` (causes `STACK_OVERFLOW` on `BepInEx 6.0.0-be.738` and breaks `TMP_InputField` text entry).
+   - Block shortcuts at the game-logic layer (`InputManager.IsDown*`, `*View.Open`, `InputResolver.Resolve`) using an explicit patch list rather than reflection over the entire assembly.
+   - Avoid `Camera.allCameras` (`unity-libs` and `interop` signatures differ and throw `MissingMethodException` at runtime).
+4. **Keep secrets out of Git**: Never commit `*.cfg`, API keys, `save.json`, or screenshots.
 
 ---
 
-## 开源协议
+## License
 
-本项目基于 [MIT License](LICENSE) 开源，欢迎自由 Fork、二次开发与提交贡献。
+Licensed under the [MIT License](LICENSE). Feel free to fork, adapt, and submit pull requests.
