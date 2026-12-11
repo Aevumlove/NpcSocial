@@ -1,0 +1,23 @@
+# Build artifacts
+bin/
+obj/
+*.dll
+*.pdb
+
+# IDE / Editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Runtime configs, personal saves, logs, and keys
+*.cfg
+save.json
+save.json.*
+custom_prompt.txt
+album/
+photos/
+*.log
+*.bak
+*.zip
