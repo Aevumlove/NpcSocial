@@ -160,10 +160,68 @@ namespace NpcSocial
         }
     }
 
+    [HarmonyPatch(typeof(PlayerClothesAction), "OpenClothes", new Type[] { typeof(PlayerStateModel.CoatActionType) })]
+    public static class PlayerOpenClothesBlockPatch
+    {
+        [HarmonyPrefix]
+        public static bool Prefix()
+        {
+            if (SocialOverlay.ShouldSuppressGameInput && (Plugin.BlockGameShortcuts == null || Plugin.BlockGameShortcuts.Value))
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerClothesAction), "CloseClothes", new Type[] { typeof(PlayerStateModel.CoatActionType) })]
+    public static class PlayerCloseClothesBlockPatch
+    {
+        [HarmonyPrefix]
+        public static bool Prefix()
+        {
+            if (SocialOverlay.ShouldSuppressGameInput && (Plugin.BlockGameShortcuts == null || Plugin.BlockGameShortcuts.Value))
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerClothes), "DropClothes", new Type[] { typeof(UnityEngine.Transform) })]
+    public static class PlayerDropClothesBlockPatch
+    {
+        [HarmonyPrefix]
+        public static bool Prefix()
+        {
+            if (SocialOverlay.ShouldSuppressGameInput && (Plugin.BlockGameShortcuts == null || Plugin.BlockGameShortcuts.Value))
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerClothes), "OnChangeClothes", new Type[] { typeof(ChangeEquipmentEvent) })]
+    public static class PlayerChangeClothesBlockPatch
+    {
+        [HarmonyPrefix]
+        public static bool Prefix()
+        {
+            if (SocialOverlay.ShouldSuppressGameInput && (Plugin.BlockGameShortcuts == null || Plugin.BlockGameShortcuts.Value))
+            {
+                return false;
+            }
+            return true;
+        }
+    }
+
     internal static class InputPatchExtras
     {
         private static bool photoModePatched;
         private static bool cmv2Patched;
+        private static bool cosplayTakeOffPatched;
+        private static bool cosplayHiddenPatched;
 
         public static void TryPatchManagedThirdParty(Harmony harmony, ref int ok, ref int fail)
         {
@@ -219,20 +277,49 @@ namespace NpcSocial
                     Plugin.Log.LogWarning("NpcSocial: optional CMv2 KeyDown patch skipped: " + e.Message);
                 }
             }
+
+            TryPatchVoidUpdate(harmony, "CosplayAsCoat.TakeOffBehaviour", ref cosplayTakeOffPatched, ref ok, ref fail);
+            TryPatchVoidUpdate(harmony, "CosplayAsCoat.HiddenPartsBehaviour", ref cosplayHiddenPatched, ref ok, ref fail);
+        }
+
+        private static void TryPatchVoidUpdate(Harmony harmony, string typeFullName, ref bool flag, ref int ok, ref int fail)
+        {
+            if (flag) return;
+            try
+            {
+                Type t = FindTypeInLoadedAssemblies(typeFullName);
+                if (t == null) return;
+                MethodInfo m = AccessTools.Method(t, "Update");
+                MethodInfo prefixMethod = typeof(InputPatchExtras).GetMethod("ManagedVoidBlockPrefix", BindingFlags.Static | BindingFlags.NonPublic);
+                if (m != null && prefixMethod != null)
+                {
+                    harmony.Patch(m, new HarmonyMethod(prefixMethod), null, null, null, null);
+                    flag = true;
+                    ok++;
+                }
+            }
+            catch (Exception e)
+            {
+                fail++;
+                Plugin.Log.LogWarning("NpcSocial: optional patch skipped for " + typeFullName + ": " + e.Message);
+            }
         }
 
         public static void EnsureDeferredManagedPatches()
         {
             if (Plugin.HarmonyInstance == null) return;
             if (Plugin.BlockGameShortcuts != null && !Plugin.BlockGameShortcuts.Value) return;
-            if (photoModePatched) return;
+            if (photoModePatched && cosplayTakeOffPatched && cosplayHiddenPatched) return;
 
+            bool prevPhoto = photoModePatched;
+            bool prevTakeOff = cosplayTakeOffPatched;
+            bool prevHidden = cosplayHiddenPatched;
             int ok = 0;
             int fail = 0;
             TryPatchManagedThirdParty(Plugin.HarmonyInstance, ref ok, ref fail);
-            if (photoModePatched)
+            if ((!prevPhoto && photoModePatched) || (!prevTakeOff && cosplayTakeOffPatched) || (!prevHidden && cosplayHiddenPatched))
             {
-                Plugin.Log.LogInfo("NpcSocial: deferred PhotoMode patch applied");
+                Plugin.Log.LogInfo("NpcSocial: deferred third-party patches applied (count=" + ok + ")");
             }
         }
 

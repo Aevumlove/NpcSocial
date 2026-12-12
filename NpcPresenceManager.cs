@@ -289,6 +289,11 @@ namespace NpcSocial
                 reason = "当前在公寓或非公共区域，请先出门到街区/便利店/公园后再邀约。";
                 return false;
             }
+            if (PlayerData.stagechanged)
+            {
+                reason = "场景正在切换中，请稍等一秒后再约。";
+                return false;
+            }
 
             NpcAvatarComponent.AvatarType avatarType;
             if (!Enum.TryParse<NpcAvatarComponent.AvatarType>(contact.AvatarType, true, out avatarType))
@@ -804,13 +809,13 @@ namespace NpcSocial
             try
             {
                 bool watched = PlayerData.iswatched;
-                float det = PlayerData.BaseDetection;
                 bool exposed = PlayerData.exposed != ExposedParts.None || PlayerData.isshowingoff;
 
                 Vector3 playerPos = PlayerData.position;
                 GameObject selfGo = (activeNpc != null && activeNpc.npc != null) ? activeNpc.npc.GameObject : null;
                 Vector3 selfPos = selfGo != null ? selfGo.transform.position : Vector3.zero;
                 float bestOtherD2 = 999999f;
+                bool anyOtherWatching = false;
 
                 if (NpcManager.Instance != null && NpcManager.Instance.ExistNpcList != null)
                 {
@@ -829,12 +834,22 @@ namespace NpcSocial
                         float dz = pos.z - playerPos.z;
                         float d2 = dx * dx + dz * dz;
                         if (d2 < bestOtherD2) bestOtherD2 = d2;
+                        try
+                        {
+                            if (nc.IsPlayerFound || nc.IsWatchingStranger || nc.IsRiseStrangeness || nc.StrangenessValue >= 0.25f)
+                            {
+                                anyOtherWatching = true;
+                            }
+                        }
+                        catch
+                        {
+                        }
                     }
                 }
 
-                if (watched || det > 0.35f || bestOtherD2 < 49f)
+                if (watched || anyOtherWatching || bestOtherD2 < 49f)
                 {
-                    LookoutStatusText = (watched || det > 0.35f) ? "有人看过来！" : "有人靠近！";
+                    LookoutStatusText = (watched || anyOtherWatching) ? "有人看过来！" : "有人靠近！";
                     if (lookoutAlertCooldown <= 0f)
                     {
                         lookoutAlertCooldown = 12f;

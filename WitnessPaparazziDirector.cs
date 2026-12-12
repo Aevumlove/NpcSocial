@@ -1,6 +1,8 @@
 using System;
+using ExposureUnnoticed2.Master.Clothes;
 using ExposureUnnoticed2.Master.Stage;
 using ExposureUnnoticed2.Object3D.NPC.Script;
+using ExposureUnnoticed2.Object3D.Player.Scripts;
 using ExposureUnnoticed2.ObjectUI.InGame.MessagePanel;
 using Il2CppSystem.Collections.Generic;
 using SFM_custom_mission_v2;
@@ -30,8 +32,7 @@ namespace NpcSocial
 
             StageType stage;
             bool exposed = false;
-            bool watched = false;
-            float det = 0f;
+            bool watchedOrNoticed = false;
             bool blockedState = false;
             bool masked = false;
             string exposedPart = "";
@@ -48,7 +49,7 @@ namespace NpcSocial
                     || SocialOverlay.IsOpen
                     || PhotoCameraDirector.IsCapturing
                     || NpcManager.Instance == null;
-                if (blockedState)
+                if (blockedState || IsCoveredByClosedOuterwear())
                 {
                     watchedExposureTimer = 0f;
                     return;
@@ -58,8 +59,11 @@ namespace NpcSocial
                     || PlayerData.isshowingoff
                     || PlayerData.isbukkake
                     || PlayerData.isecstasy;
-                watched = PlayerData.iswatched;
-                det = PlayerData.BaseDetection;
+                watchedOrNoticed = PlayerData.iswatched
+                    || (NpcManager.Instance != null
+                        && (NpcManager.Instance.IsWatchingStranger
+                            || NpcManager.Instance.IsSomeOnePlayerFound
+                            || NpcManager.Instance.IsRiseStrange));
                 masked = PlayerData.IsActiveEyeMask();
                 exposedPart = PlayerData.exposed != ExposedParts.None ? PlayerData.exposed.ToString() : "露出";
             }
@@ -69,7 +73,7 @@ namespace NpcSocial
                 return;
             }
 
-            if (!exposed || (!watched && det < 0.42f))
+            if (!exposed || !watchedOrNoticed)
             {
                 watchedExposureTimer = Math.Max(0f, watchedExposureTimer - dt * 0.5f);
                 return;
@@ -77,8 +81,20 @@ namespace NpcSocial
 
             if (cooldown > 0f) return;
 
+            Vector3 playerPosSnapshot;
+            try { playerPosSnapshot = PlayerData.position; }
+            catch { return; }
+
+            Vector3 witnessPos;
+            string witnessGender;
+            if (!FindActiveWitness(playerPosSnapshot, out witnessPos, out witnessGender))
+            {
+                watchedExposureTimer = Math.Max(0f, watchedExposureTimer - dt * 0.5f);
+                return;
+            }
+
             watchedExposureTimer += dt;
-            if (watchedExposureTimer < 1.5f && det < 0.55f)
+            if (watchedExposureTimer < 1.6f)
             {
                 return;
             }
@@ -91,10 +107,30 @@ namespace NpcSocial
             }
 
             cooldown = 210f;
-            TryCaptureAndPost(stage, exposedPart, masked);
+            TryCaptureAndPost(stage, exposedPart, masked, witnessPos, witnessGender);
         }
 
-        private static void TryCaptureAndPost(StageType stage, string exposedPart, bool masked)
+        private static bool IsCoveredByClosedOuterwear()
+        {
+            try
+            {
+                bool hasOuter = PlayerData.clothes == ClothesType.Coat || PlayerData.clothes == ClothesType.Hoodie;
+                if (!hasOuter) return false;
+                bool closedA = PlayerData.clothesA == PlayerStateModel.ClothesState.CloseA;
+                bool closedB = PlayerData.clothesB == PlayerStateModel.ClothesState.CloseB
+                    || PlayerData.clothesB == PlayerStateModel.ClothesState.None;
+                return closedA && closedB
+                    && !PlayerData.isshowingoff
+                    && !PlayerData.isecstasy
+                    && !PlayerData.isbukkake;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void TryCaptureAndPost(StageType stage, string exposedPart, bool masked, Vector3 witnessPos, string witnessGender)
         {
             Vector3 playerPos = Vector3.zero;
             bool daytime = true;
@@ -108,22 +144,13 @@ namespace NpcSocial
                 return;
             }
 
-            Vector3 witnessPos;
-            string witnessGender;
-            bool foundWitness = FindNearestPasserby(playerPos, out witnessPos, out witnessGender);
-
             Vector3 targetPt = new Vector3(playerPos.x, playerPos.y + 0.98f, playerPos.z);
             Vector3 lowTarget = new Vector3(playerPos.x, playerPos.y + 0.72f, playerPos.z);
             Vector3 camPos;
-            if (!TryPickUnobstructedCameraPos(playerPos, targetPt, lowTarget, foundWitness, witnessPos, out camPos))
+            if (!TryPickUnobstructedCameraPos(playerPos, targetPt, lowTarget, true, witnessPos, out camPos))
             {
                 cooldown = 45f;
                 return;
-            }
-
-            if (!foundWitness)
-            {
-                witnessGender = Rng.Next(2) == 0 ? "male" : "female";
             }
 
             Vector3 lookVec = targetPt - camPos;
@@ -154,7 +181,33 @@ namespace NpcSocial
             ChatService.PublishWitnessCandidPostAsync(relPath, fallbackMeta, stageDisplay, daytime, exposedPart, witnessGender, masked, SocialOverlay.RefreshIfOpen);
         }
 
-        private static bool FindNearestPasserby(Vector3 playerPos, out Vector3 bestPos, out string bestGender)
+        private static bool HasClearLineOfSight(Vector3 eyePos, Vector3 playerPos)
+        {
+            try
+            {
+                Vector3 targetPt = new Vector3(playerPos.x, playerPos.y + 1.0f, playerPos.z);
+                Vector3 diff = targetPt - eyePos;
+                float dist = diff.magnitude;
+                if (dist < 0.9f) return true;
+                if (dist > 24f) return false;
+                Vector3 dir = diff / dist;
+                Vector3 rayOrigin = eyePos + dir * 0.45f;
+                float rayLen = dist - 0.90f;
+                if (rayLen <= 0.1f) return true;
+                RaycastHit hit;
+                if (Physics.Raycast(rayOrigin, dir, out hit, rayLen, ~4, QueryTriggerInteraction.Ignore))
+                {
+                    return false;
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool FindActiveWitness(Vector3 playerPos, out Vector3 bestPos, out string bestGender)
         {
             bestPos = Vector3.zero;
             bestGender = Rng.Next(2) == 0 ? "male" : "female";
@@ -174,7 +227,7 @@ namespace NpcSocial
                 for (int i = 0; i < count; i++)
                 {
                     NpcController npc = list[i];
-                    if (npc == null || npc.GameObject == null || !npc.GameObject.activeInHierarchy) continue;
+                    if (npc == null || !npc.IsAlive || !npc.IsExistObject || npc.GameObject == null || !npc.GameObject.activeInHierarchy) continue;
                     Vector3 p = npc.GameObject.transform.position;
                     if (Math.Abs(p.y - playerPos.y) > 3.5f) continue;
 
@@ -188,23 +241,43 @@ namespace NpcSocial
                     float dx = p.x - playerPos.x;
                     float dz = p.z - playerPos.z;
                     float d2 = dx * dx + dz * dz;
-                    if (d2 >= 6.25f && d2 < bestD2)
+                    if (d2 < 2.25f || d2 >= bestD2) continue;
+
+                    bool noticing = false;
+                    try
                     {
-                        bestD2 = d2;
-                        bestPos = p;
-                        found = true;
-                        try
-                        {
-                            NpcAvatarComponent.AvatarType av = npc.stateModel.AvatarType;
-                            bestGender = (av == NpcAvatarComponent.AvatarType.NewMale
-                                || av == NpcAvatarComponent.AvatarType.PreviousMale
-                                || av == NpcAvatarComponent.AvatarType.NewOji)
-                                ? "male"
-                                : "female";
-                        }
-                        catch
-                        {
-                        }
+                        noticing = npc.IsPlayerFound || npc.IsWatchingStranger || npc.IsRiseStrangeness || npc.StrangenessValue >= 0.25f;
+                    }
+                    catch
+                    {
+                        noticing = false;
+                    }
+                    if (!noticing) continue;
+
+                    Vector3 eyePos = new Vector3(p.x, p.y + 1.52f, p.z);
+                    try
+                    {
+                        if (npc.EyePosition != null) eyePos = npc.EyePosition.position;
+                    }
+                    catch
+                    {
+                    }
+                    if (!HasClearLineOfSight(eyePos, playerPos)) continue;
+
+                    bestD2 = d2;
+                    bestPos = p;
+                    found = true;
+                    try
+                    {
+                        NpcAvatarComponent.AvatarType av = npc.stateModel.AvatarType;
+                        bestGender = (av == NpcAvatarComponent.AvatarType.NewMale
+                            || av == NpcAvatarComponent.AvatarType.PreviousMale
+                            || av == NpcAvatarComponent.AvatarType.NewOji)
+                            ? "male"
+                            : "female";
+                    }
+                    catch
+                    {
                     }
                 }
             }

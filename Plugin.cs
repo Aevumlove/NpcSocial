@@ -10,7 +10,7 @@ using SFM_custom_mission_v2.UI;
 
 namespace NpcSocial
 {
-    [BepInPlugin("NpcSocial", "NpcSocial", "0.1.1")]
+    [BepInPlugin("NpcSocial", "NpcSocial", "0.1.2")]
     [BepInDependency("SFM_custom_mission_v2", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("PhotoMode", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BasePlugin
@@ -246,7 +246,11 @@ namespace NpcSocial
                         typeof(InputManagerIsUpFramePatch),
                         typeof(InGameMenuOpenBlockPatch),
                         typeof(InventoryOpenBlockPatch),
-                        typeof(MissionMenuOpenBlockPatch)
+                        typeof(MissionMenuOpenBlockPatch),
+                        typeof(PlayerOpenClothesBlockPatch),
+                        typeof(PlayerCloseClothesBlockPatch),
+                        typeof(PlayerDropClothesBlockPatch),
+                        typeof(PlayerChangeClothesBlockPatch)
                     };
                     for (int i = 0; i < shortcutPatches.Length; i++)
                     {

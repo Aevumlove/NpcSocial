@@ -1,12 +1,12 @@
 **English** | [简体中文](README_zh.md)
 
-# NpcSocial (`v0.1.1`)
+# NpcSocial (`v0.1.2`)
 
 An in-game **dual-identity AI social platform + 3D physical NPC interaction** mod for *Secret Flasher Manaka* (`BepInEx 6 IL2CPP`).
 
 No external Node.js server required — ships as a single DLL (`NpcSocial.dll`). Works out of the box with built-in local fallback replies when no API key is configured, and unlocks full LLM conversations, async relationship/memory judging, multimodal vision recognition, and live community feed generation when connected to any OpenAI-compatible endpoint.
 
-> Note: The in-game UI and default character prompts are currently written in Simplified Chinese (`zh-CN`). Contributions and PRs for localization or older BepInEx compatibility are very welcome!
+> Note: The in-game UI and default character prompts are currently written in Simplified Chinese (`zh-CN`). English localization is planned — contributions and PRs for localization or older BepInEx compatibility are very welcome!
 
 ---
 
@@ -17,9 +17,19 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
   - **Secret Online Side (`Skyline`)**: Anonymous account `M-chan` (initial partner `Ren`), supporting posts, photo attachments, comments, likes, search, user blocking, and exposure risk tied back to real life.
 - **Mixed-Gender AI Background Community & Lazy Promotion**: Background NPCs periodically publish posts and interact; open any background user's profile and chat directly to promote them into a persistent contact whom you can invite into the 3D scene.
 - **3D Free Camera (`P` key) + Local Album + AI Vision**: Tap `P` for live-time snapshots or hold `P` for time-stop framing. Photos are saved locally, analyzed by an optional Vision model, and understood by NPCs when sent in DMs or posts.
-- **Passerby Witness Candid Photos**: Exposing in public while spotted can trigger a silent passerby snapshot posted onto Skyline (with `Physics.Raycast` line-of-sight wall/obstacle avoidance).
+- **Passerby Witness Candid Photos**: Exposing in public while uncovered by a closed coat/hoodie and spotted by a real nearby passerby with unobstructed eye-to-player `Physics.Raycast` line-of-sight can trigger a silent passerby snapshot posted onto Skyline.
 - **3D Physical NPC Interactions**: Invite contacts into public stages to walk over, chat face-to-face, hang out together (with **cross-stage following** and date spot reactions), take co-photos, ask them to **keep lookout** (excluding the companion NPC when scanning nearby passersby), take on **3 live dares**, and optionally enable `EnableIntimateMode` at high relationship tiers.
+- **Shortcut & Undress Guard While Typing**: Suppresses vanilla menus, `PhotoMode` (`B`), `CMv2` hotkeys, and clothes open/close/drop actions (`PlayerClothesAction` / `PlayerClothes` / `CosplayAsCoat`) while the overlay is open so typing never accidentally strips your character.
 - **Dual Writer / Judge Models & Custom System Prompt (`[AI_Prompt]`)**: Configure separate Writer and Judge/Vision endpoints, plus custom system prompt injection (`prepend` / `append` / `replace`) directly in Settings or via multi-line `BepInEx/config/NpcSocial/custom_prompt.txt`.
+
+---
+
+## Changelog (`v0.1.2`)
+
+- **Fixed false-positive witness candid shots (`BaseDetection` bug & closed coats)**: Stopped misusing `PlayerData.BaseDetection >= 0.42` (nudity level) as NPC detection; closed coats/hoodies now suppress witness triggers, and a candid photo now requires an actual noticing non-companion NPC plus clear eye-to-player `Physics.Raycast` line of sight.
+- **Fixed false-positive lookout alerts**: Lookout mode now checks actual other NPC sight/strangeness state instead of `PlayerData.BaseDetection`.
+- **Blocked clothes-stripping hotkeys while typing**: Gated `PlayerClothesAction.OpenClothes/CloseClothes`, `PlayerClothes.DropClothes/OnChangeClothes`, and optional `CosplayAsCoat` update loops while the social UI is open.
+- **Spawn transition guard**: Prevented inviting NPCs during `PlayerData.stagechanged` transition frames.
 
 ---
 
@@ -30,7 +40,7 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
   - `BepInEx 6 (Unity.IL2CPP)` — `be.788+` recommended
   - `SFM_custom_mission_v2.dll` (`v2.4.0`) — phone app entry point, fonts, and NPC/player helpers
 - **Optional Compatibility**:
-  - `PhotoMode.dll` — automatically registered as a soft dependency and suppressed while the NpcSocial UI is open so typing `B` does not trigger PhotoMode
+  - `PhotoMode.dll` & `CosplayAsCoat.dll` — suppressed while the NpcSocial UI is open so typing never triggers PhotoMode or undress hotkeys
 
 ---
 

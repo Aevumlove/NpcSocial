@@ -1,6 +1,6 @@
 [English](README.md) | **简体中文**
 
-# NpcSocial (`v0.1.1`)
+# NpcSocial (`v0.1.2`)
 
 《Secret Flasher Manaka》的游戏内 **双身份 AI 社交平台 + 3D NPC 实体互动** BepInEx 6 (IL2CPP) Mod。
 
@@ -15,9 +15,19 @@
   - **里世界 `Skyline`**：匿名账号 `M-chan`（初始搭档 `Ren`），支持发动态、配图、评论、点赞、搜索、拉黑与热帖联动。
 - **混合性别背景板社区 & 懒转正**：定时由 AI 生成背景网友发帖与互动，点进任意网友主页发起私聊即可转正为长期联系人并约到 3D 线下。
 - **真 3D 自由拍照（`P` 键）+ 本地相册 + AI 识图**：支持时间流动 / 长按时停抓拍，自动写入相册并支持多模态识图与私聊/发帖配图。
-- **路人目击偷拍**：在室外露出被路人发现时有概率触发路人静默抓拍并发布到 Skyline（内置 `Physics.Raycast` 视线避障，防止贴墙拍出纯墙废片）。
+- **路人目击偷拍**：仅在未穿闭拢大衣/卫衣、确实有其他路人注意并直视玩家且眼到玩家 `Physics.Raycast` 视线无遮挡时才会触发路人静默抓拍并发布到 Skyline。
 - **3D NPC 实体陪伴玩法**：约出角色走近交互，支持当面聊、一起逛街（跨场景切图跟随 & 地点打卡）、一起合照、帮我望风（排除同行 NPC 后的真实路人距测）、3 种现场挑战及可选开启的亲密互动（`EnableIntimateMode`）。
+- **打字防误触 & 换装动作锁**：打开社交界面期间自动隔离原版菜单、`PhotoMode`（B 键）、`CMv2` 热键，并锁定原版穿脱衣/丢衣服动作与 `CosplayAsCoat` 热键，避免打字时误脱衣服。
 - **双模型分工 & 自定义核心提示词 `[AI_Prompt]`**：支持主写手与副裁判/识图模型独立配置，并提供 `BepInEx/config/NpcSocial/custom_prompt.txt` 与设置页前置/后置/模板替换模式。
+
+---
+
+## 更新日志（`v0.1.2`）
+
+- **修复穿大衣/无人看到也会触发路人偷拍**：移除把 `PlayerData.BaseDetection >= 0.42`（裸体度）当成路人发现进度的误判，增加大衣/卫衣闭合覆盖判定，要求真实其他路人注视起疑且眼到玩家射线无遮挡才会拍照。
+- **修复望风模式误报“有人看过来”**：望风预警改为检查其他路人真实注视状态，不再误读裸体度。
+- **防止打字触发第三方穿脱衣快捷键**：锁定 `PlayerClothesAction.OpenClothes/CloseClothes`、`PlayerClothes.DropClothes/OnChangeClothes` 及可选 `CosplayAsCoat` 更新循环。
+- **切图邀约防护**：禁止在 `PlayerData.stagechanged` 切图过渡帧生成 NPC。
 
 ---
 
@@ -27,7 +37,7 @@
 - **必需前置**：
   - `BepInEx 6 (Unity.IL2CPP)` —— 推荐 `be.788+`
   - `SFM_custom_mission_v2.dll` (`2.4.0`) —— 提供手机入口、字体与基础交互封装
-- **可选适配**：`PhotoMode.dll`（存在时自动设为软前置并在打开手机时屏蔽 B 键拍照误触）
+- **可选适配**：`PhotoMode.dll` / `CosplayAsCoat.dll`（存在时在打开手机期间自动屏蔽 B 键拍照与脱衣快捷键误触）
 
 ---
 

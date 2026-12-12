@@ -1,4 +1,4 @@
-# NpcSocial — 游戏内 AI 社交平台 & 3D NPC 约会互动（v0.1.1 热修版）
+# NpcSocial — 游戏内 AI 社交平台 & 3D NPC 约会互动（v0.1.2 更新）
 
 > 一个游戏内双身份社交平台与 3D 线下 NPC 互动 Mod。  
 > 在游戏里内置了「现实熟人私聊（Message）」与「里世界匿名社区（Skyline）」双端体验，并把在线聊天、P 键拍照、AI 识图、路人目击偷拍与 3D 线下见面打通。
@@ -9,6 +9,16 @@
 - 欢迎开发者 Fork、提 Issue 或提交 PR（含完整源码、参数化编译脚本与 IL2CPP 开发避坑指南）。
 
 ---
+
+## v0.1.2 更新日志
+
+- **修复穿大衣/未进视野仍触发路人偷拍的 Bug**：
+  - 彻底移除误把裸体度（`PlayerData.BaseDetection >= 0.42`）当成路人发现进度的错误条件；
+  - 穿着闭合大衣/卫衣（`CloseA`/`CloseB`）时不再触发偷拍；
+  - 改为必须存在真实在场且正在注视/起疑的**其他路人**（`IsPlayerFound / IsWatchingStranger / IsRiseStrangeness / StrangenessValue >= 0.25`），并通过从路人眼睛到玩家的 `Physics.Raycast` 视线无遮挡检测后才可抓拍。
+- **修复望风模式同样误用裸体度提示“有人看过来”的问题**：改用真实其他路人注视/警戒状态进行望风提示。
+- **防止打字时被第三方脱衣/换装热键 Mod 扒衣服**：在打开社交界面期间（含关闭后 `0.18s` 缓冲）拦截原版 `PlayerClothesAction.OpenClothes / CloseClothes` 与 `PlayerClothes.DropClothes / OnChangeClothes`，并增加对 `CosplayAsCoat`（脱衣/隐藏热键）的受控暂停。
+- **邀约稳定性补强**：禁止在切图过渡瞬间生成线下 NPC，减少切图竞态导致走散的概率。
 
 ## v0.1.1 热修更新日志
 
@@ -84,7 +94,7 @@
 
 ## 公测反馈说明
 
-本版本为 **`v0.1.1` 热修公开测试版**，欢迎在评论区反馈以下体验问题（如有报错请尽量附上 `BepInEx/LogOutput.log` 及 `ErrorLog.log`，并说明你的 BepInEx 构建版本号，例如 `be.738` / `be.788`）：
+本版本为 **`v0.1.2` 公测更新版**，欢迎在评论区反馈以下体验问题（如有报错或意外“走散”，请尽量附上 `BepInEx/LogOutput.log` 及 `ErrorLog.log`，并说明你的 BepInEx 构建版本号，例如 `be.738` / `be.788`）：
 1. 在手机框里打字时，是否还有哪款 Mod 或原版功能快捷键会误触；
 2. 室外约见 NPC、望风预警、跨图跟随、P 键拍照、路人目击偷拍的触发节奏与流畅度；
 3. 不同 AI 接口/模型下的对话、JSON 裁判或识图兼容性。
