@@ -10,6 +10,80 @@ using UnityEngine;
 
 namespace NpcSocial
 {
+    internal static class ExposureHelper
+    {
+        public static bool IsCoveredByClosedOuterwear()
+        {
+            try
+            {
+                bool hasOuter = PlayerData.clothes == ClothesType.Coat || PlayerData.clothes == ClothesType.Hoodie;
+                if (!hasOuter) return false;
+                bool closedA = PlayerData.clothesA == PlayerStateModel.ClothesState.CloseA;
+                bool closedB = PlayerData.clothesB == PlayerStateModel.ClothesState.CloseB
+                    || PlayerData.clothesB == PlayerStateModel.ClothesState.None;
+                return closedA && closedB
+                    && !PlayerData.isshowingoff
+                    && !PlayerData.isecstasy
+                    && !PlayerData.isbukkake;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static ExposedParts GetEffectiveExposedParts()
+        {
+            if (IsCoveredByClosedOuterwear()) return ExposedParts.None;
+            try
+            {
+                ExposedParts raw = PlayerData.exposed;
+                if (!PlayerData.iscrouch)
+                {
+                    // SFM_custom_mission_v2 always sets HipCrouch when skirt/no-casual is worn even while standing
+                    raw = (ExposedParts)((int)raw & ~(int)ExposedParts.HipCrouch);
+                }
+                return raw;
+            }
+            catch
+            {
+                return ExposedParts.None;
+            }
+        }
+
+        public static bool IsPlayerActuallyExposed()
+        {
+            if (IsCoveredByClosedOuterwear()) return false;
+            try
+            {
+                return GetEffectiveExposedParts() != ExposedParts.None
+                    || PlayerData.isshowingoff
+                    || PlayerData.isbukkake
+                    || PlayerData.isecstasy;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsCameraFacingBackOfPlayer(Vector3 camPos, Vector3 playerPos)
+        {
+            try
+            {
+                Vector3 fwd = PlayerData.rotation * Vector3.forward;
+                fwd.y = 0f;
+                Vector3 toCam = new Vector3(camPos.x - playerPos.x, 0f, camPos.z - playerPos.z);
+                if (fwd.sqrMagnitude < 0.0001f || toCam.sqrMagnitude < 0.0001f) return false;
+                return Vector3.Dot(fwd.normalized, toCam.normalized) < -0.15f;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
     public static class WitnessPaparazziDirector
     {
         private static readonly System.Random Rng = new System.Random();
@@ -49,23 +123,21 @@ namespace NpcSocial
                     || SocialOverlay.IsOpen
                     || PhotoCameraDirector.IsCapturing
                     || NpcManager.Instance == null;
-                if (blockedState || IsCoveredByClosedOuterwear())
+                if (blockedState || ExposureHelper.IsCoveredByClosedOuterwear())
                 {
                     watchedExposureTimer = 0f;
                     return;
                 }
 
-                exposed = PlayerData.exposed != ExposedParts.None
-                    || PlayerData.isshowingoff
-                    || PlayerData.isbukkake
-                    || PlayerData.isecstasy;
+                ExposedParts effExposed = ExposureHelper.GetEffectiveExposedParts();
+                exposed = ExposureHelper.IsPlayerActuallyExposed();
                 watchedOrNoticed = PlayerData.iswatched
                     || (NpcManager.Instance != null
                         && (NpcManager.Instance.IsWatchingStranger
                             || NpcManager.Instance.IsSomeOnePlayerFound
                             || NpcManager.Instance.IsRiseStrange));
                 masked = PlayerData.IsActiveEyeMask();
-                exposedPart = PlayerData.exposed != ExposedParts.None ? PlayerData.exposed.ToString() : "露出";
+                exposedPart = effExposed != ExposedParts.None ? effExposed.ToString() : "露出";
             }
             catch
             {
@@ -110,26 +182,6 @@ namespace NpcSocial
             TryCaptureAndPost(stage, exposedPart, masked, witnessPos, witnessGender);
         }
 
-        private static bool IsCoveredByClosedOuterwear()
-        {
-            try
-            {
-                bool hasOuter = PlayerData.clothes == ClothesType.Coat || PlayerData.clothes == ClothesType.Hoodie;
-                if (!hasOuter) return false;
-                bool closedA = PlayerData.clothesA == PlayerStateModel.ClothesState.CloseA;
-                bool closedB = PlayerData.clothesB == PlayerStateModel.ClothesState.CloseB
-                    || PlayerData.clothesB == PlayerStateModel.ClothesState.None;
-                return closedA && closedB
-                    && !PlayerData.isshowingoff
-                    && !PlayerData.isecstasy
-                    && !PlayerData.isbukkake;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
         private static void TryCaptureAndPost(StageType stage, string exposedPart, bool masked, Vector3 witnessPos, string witnessGender)
         {
             Vector3 playerPos = Vector3.zero;
@@ -157,17 +209,38 @@ namespace NpcSocial
             if (lookVec.sqrMagnitude < 0.05f) return;
             Quaternion lookRot = Quaternion.LookRotation(lookVec);
 
-            string relPath, meta, err;
-            bool isNsfw;
-            float finalAspect;
-            if (!PhotoService.CaptureFromPose(camPos, lookRot, 48f, 4f / 3f, out relPath, out meta, out isNsfw, out finalAspect, out err))
+            PhotoCaptureResult capRes;
+            string err;
+            if (!PhotoService.CaptureFromPoseEx(camPos, lookRot, 48f, 4f / 3f, out capRes, out err) || capRes == null)
             {
                 return;
             }
 
+            string relPath = capRes.RelPath;
+            bool backShot = ExposureHelper.IsCameraFacingBackOfPlayer(camPos, playerPos);
+            bool faceHidden = masked || backShot;
+            string hiddenReason = masked ? "eyemask" : (backShot ? "back" : "");
+
+            if (Plugin.WitnessAutoMosaicFace != null && Plugin.WitnessAutoMosaicFace.Value && !backShot && capRes.PlayerInFrame)
+            {
+                float fu = capRes.FaceVisible ? capRes.FaceU : 0.5f;
+                float fv = capRes.FaceVisible ? capRes.FaceV : 0.72f;
+                float fr = capRes.FaceVisible ? capRes.FaceRadius : 0.085f;
+                string mosaicPath, mosaicErr;
+                if (PhotoService.CreateFaceMosaicCopy(relPath, fu, fv, fr, out mosaicPath, out mosaicErr))
+                {
+                    relPath = mosaicPath;
+                    faceHidden = true;
+                    if (string.IsNullOrEmpty(hiddenReason)) hiddenReason = "mosaic";
+                }
+            }
+
             string stageDisplay = StageNames.Display(stage.ToString());
             string timeText = daytime ? "白天" : "夜晚";
-            string fallbackMeta = timeText + "在" + stageDisplay + "被路人偷拍到的现场露出画面（" + exposedPart + (masked ? "，戴着眼罩" : "，未遮脸") + "）";
+            string faceNote = hiddenReason == "eyemask"
+                ? "戴着眼罩"
+                : (hiddenReason == "back" ? "背面拍摄未露正脸" : (hiddenReason == "mosaic" ? "面部已打码" : "正面未遮脸"));
+            string fallbackMeta = timeText + "在" + stageDisplay + "被路人偷拍到的现场露出画面（" + exposedPart + "，" + faceNote + "）";
 
             try
             {
@@ -177,8 +250,8 @@ namespace NpcSocial
             {
             }
 
-            Plugin.Log.LogInfo("NpcSocial: witness candid photo captured at " + stageDisplay + " masked=" + masked + " gender=" + witnessGender);
-            ChatService.PublishWitnessCandidPostAsync(relPath, fallbackMeta, stageDisplay, daytime, exposedPart, witnessGender, masked, SocialOverlay.RefreshIfOpen);
+            Plugin.Log.LogInfo("NpcSocial: witness candid photo captured at " + stageDisplay + " faceHidden=" + faceHidden + " reason=" + hiddenReason + " gender=" + witnessGender);
+            ChatService.PublishWitnessCandidPostAsync(relPath, fallbackMeta, stageDisplay, daytime, exposedPart, witnessGender, faceHidden, hiddenReason, SocialOverlay.RefreshIfOpen);
         }
 
         private static bool HasClearLineOfSight(Vector3 eyePos, Vector3 playerPos)

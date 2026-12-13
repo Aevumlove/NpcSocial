@@ -53,15 +53,20 @@ namespace NpcSocial
         // Album state
         private string detailPhotoId;
         private string albumPickerMode = ""; // "" | "feed" | "dm" | "comment" | "room"
+        private bool editingPhotoDesc;
+        private string editPhotoDescText = "";
+        private TMP_InputField photoDescInput;
 
         // Feed & post detail state + drafts
         private string feedFilter = "all"; // "all" | "mine" | "nsfw"
         private string feedSearch = "";
         private string activeTagFilter = "";
+        private bool trendingExpanded = true;
         private bool composerNsfw;
         private string composerVis = "public";
         private bool composerLocalVisible;
         private bool composerHideLocalKnown;
+        private bool composerAutoMosaic;
         private string detailPostId;
         private string replyToUser = "";
         private SocialPhoto pendingCommentPhoto;
@@ -106,11 +111,13 @@ namespace NpcSocial
         private bool editAiEnabled;
         private bool editShowRelDebug;
         private bool editShowNpcHud = true;
+        private bool editEnableShutterFlash = true;
         private bool editAutoEncounters;
         private bool editProactiveDms;
         private bool editAutoAmbientFeed;
         private bool editEnableIntimateMode;
         private bool editEnableWitnessPosts;
+        private bool editWitnessAutoMosaic;
         private bool confirmDemoteDynamic;
         private bool skylineBootRefreshed;
         private string editToggleKey = "J";
@@ -182,6 +189,7 @@ namespace NpcSocial
             if (cfgCamKeyInput != null && cfgCamKeyInput.isFocused) return true;
             if (profileBioInput != null && profileBioInput.isFocused) return true;
             if (profilePersonaInput != null && profilePersonaInput.isFocused) return true;
+            if (photoDescInput != null && photoDescInput.isFocused) return true;
             try
             {
                 EventSystem es = EventSystem.current;
@@ -276,6 +284,7 @@ namespace NpcSocial
             viewingUserName = null;
             detailPostId = null;
             detailPhotoId = string.IsNullOrEmpty(photoId) ? null : photoId;
+            editingPhotoDesc = false;
             albumPickerMode = "";
             activeTab = 2;
             noticeText = "";
@@ -394,8 +403,6 @@ namespace NpcSocial
             if (disposed) return;
             disposed = true;
             closed = true;
-            Cursor.visible = oldVisible;
-            Cursor.lockState = oldLock;
         }
 
         private void Close()
@@ -416,6 +423,7 @@ namespace NpcSocial
             if (newRoomNameInput != null) draftNewRoomName = newRoomNameInput.text ?? "";
             if (profileBioInput != null) editBio = profileBioInput.text ?? "";
             if (profilePersonaInput != null) editPersona = profilePersonaInput.text ?? "";
+            if (photoDescInput != null) editPhotoDescText = photoDescInput.text ?? "";
             SyncSettingsDraftFromInputs();
         }
 
@@ -463,7 +471,7 @@ namespace NpcSocial
             topLine.GetComponent<Image>().raycastTarget = false;
             UiKit.Anchor(topLine, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 1.5f));
 
-            Button homeBtn = UiKit.BorderButton(topbar.transform, "⌂", 21f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
+            Button homeBtn = UiKit.BorderButton(topbar.transform, "主", 18f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
             {
                 homeVisible = true;
                 RefreshAll();
@@ -535,6 +543,7 @@ namespace NpcSocial
                     {
                         detailPhotoId = null;
                         albumPickerMode = "";
+                        editingPhotoDesc = false;
                     }
                     if (idx == 3)
                     {
@@ -780,6 +789,7 @@ namespace NpcSocial
             cfgCamKeyInput = null;
             profileBioInput = null;
             profilePersonaInput = null;
+            photoDescInput = null;
 
             if (!string.IsNullOrEmpty(viewingUserName))
             {

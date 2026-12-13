@@ -41,7 +41,7 @@ namespace NpcSocial
             });
             UiKit.Anchor(createRoomBtn.gameObject, new Vector2(0.67f, 0.56f), new Vector2(0.825f, 0.96f), Vector2.zero, Vector2.zero);
 
-            Button reloadBtn = UiKit.BorderButton(top.transform, "↻ 刷新", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button reloadBtn = UiKit.BorderButton(top.transform, "刷新", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 if (msgSearchInput != null) msgSearch = msgSearchInput.text ?? "";
                 RefreshAll();
@@ -178,10 +178,10 @@ namespace NpcSocial
             UiKit.Anchor(av, new Vector2(0.025f, 0.5f), new Vector2(0.025f, 0.5f), new Vector2(0f, -22f), new Vector2(44f, 22f));
 
             TextMeshProUGUI nameTxt = UiKit.Text(card.transform, UiKit.Escape(r.Name) + (r.Unread ? "  <color=#ff5fa2>●</color>" : ""), 18f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(nameTxt.gameObject, new Vector2(0.105f, 0.56f), new Vector2(0.80f, 0.94f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(nameTxt.gameObject, new Vector2(0.025f, 0.56f), new Vector2(0.80f, 0.94f), new Vector2(54f, 0f), Vector2.zero);
 
             TextMeshProUGUI descTxt = UiKit.Text(card.transform, UiKit.Escape(r.Desc) + "\n" + UiKit.Escape(lastMsg), 13f, UiKit.Muted, TextAlignmentOptions.TopLeft);
-            UiKit.Anchor(descTxt.gameObject, new Vector2(0.105f, 0.08f), new Vector2(0.84f, 0.58f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(descTxt.gameObject, new Vector2(0.025f, 0.08f), new Vector2(0.84f, 0.58f), new Vector2(54f, 0f), Vector2.zero);
 
             TextMeshProUGUI timeTxt = UiKit.Text(card.transform, lastTime, 12f, UiKit.Muted, TextAlignmentOptions.MidlineRight);
             UiKit.Anchor(timeTxt.gameObject, new Vector2(0.84f, 0.56f), new Vector2(0.975f, 0.92f), Vector2.zero, Vector2.zero);
@@ -220,10 +220,10 @@ namespace NpcSocial
             string statusBadge = string.IsNullOrEmpty(status) ? "" : ("  <color=#54d18b>[" + status + "]</color>");
             string unreadBadge = c.Unread ? "  <color=#ff5fa2>●</color>" : "";
             TextMeshProUGUI nameTxt = UiKit.Text(card.transform, UiKit.Escape(c.Name) + statusBadge + unreadBadge, 18f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(nameTxt.gameObject, new Vector2(0.105f, debugRel ? 0.62f : 0.54f), new Vector2(0.82f, 0.94f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(nameTxt.gameObject, new Vector2(0.025f, debugRel ? 0.62f : 0.54f), new Vector2(0.82f, 0.94f), new Vector2(54f, 0f), Vector2.zero);
 
             TextMeshProUGUI subTxt = UiKit.Text(card.transform, UiKit.Escape(c.Tag) + " · " + UiKit.Escape(lastText), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(subTxt.gameObject, new Vector2(0.105f, debugRel ? 0.36f : 0.14f), new Vector2(0.86f, debugRel ? 0.62f : 0.52f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(subTxt.gameObject, new Vector2(0.025f, debugRel ? 0.36f : 0.14f), new Vector2(0.86f, debugRel ? 0.62f : 0.52f), new Vector2(54f, 0f), Vector2.zero);
 
             TextMeshProUGUI timeTxt = UiKit.Text(card.transform, lastTime, 12f, UiKit.Muted, TextAlignmentOptions.MidlineRight);
             UiKit.Anchor(timeTxt.gameObject, new Vector2(0.83f, debugRel ? 0.62f : 0.54f), new Vector2(0.975f, 0.94f), Vector2.zero, Vector2.zero);
@@ -294,12 +294,16 @@ namespace NpcSocial
                 OpenUserProfile(headClickName);
             });
             TextMeshProUGUI nameBtnTxt = nameBtn.GetComponentInChildren<TextMeshProUGUI>();
-            if (nameBtnTxt != null) nameBtnTxt.alignment = TextAlignmentOptions.MidlineLeft;
-            UiKit.Anchor(nameBtn.gameObject, new Vector2(0.14f, debugRel ? 0.62f : 0.52f), new Vector2(0.61f, 0.94f), Vector2.zero, Vector2.zero);
+            if (nameBtnTxt != null)
+            {
+                nameBtnTxt.alignment = TextAlignmentOptions.MidlineLeft;
+                UiKit.Stretch(nameBtnTxt.gameObject, 2f, 2f, 2f, 2f);
+            }
+            UiKit.Anchor(nameBtn.gameObject, new Vector2(0.075f, debugRel ? 0.62f : 0.52f), new Vector2(0.61f, 0.94f), new Vector2(48f, 0f), Vector2.zero);
 
             string subStr = UiKit.Escape(c.Tag) + " · 见面 " + c.Visits + " 次" + (debugRel ? (" · " + c.StageLabel()) : "") + (busy ? " · 输入中..." : "");
             TextMeshProUGUI metaTxt = UiKit.Text(head.transform, subStr, 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(metaTxt.gameObject, new Vector2(0.14f, debugRel ? 0.36f : 0.10f), new Vector2(0.62f, debugRel ? 0.62f : 0.50f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(metaTxt.gameObject, new Vector2(0.075f, debugRel ? 0.36f : 0.10f), new Vector2(0.62f, debugRel ? 0.62f : 0.50f), new Vector2(48f, 0f), Vector2.zero);
 
             if (debugRel)
             {
@@ -619,7 +623,7 @@ namespace NpcSocial
 
                 string hhmm = TimeFmt.Hhmm(m.Unix);
                 string meta = m.FromMe ? ((string.IsNullOrEmpty(hhmm) ? "" : (hhmm + " · ")) + "已读") : hhmm;
-                string quoteHdr = hasQuote ? ("<color=#9a93ad><size=12>↳ 引用：" + UiKit.Escape(m.ReplyToText) + "</size></color>\n") : "";
+                string quoteHdr = hasQuote ? ("<color=#9a93ad><size=12>「引用」" + UiKit.Escape(m.ReplyToText) + "</size></color>\n") : "";
                 string body = quoteHdr + UiKit.Escape(text) + (string.IsNullOrEmpty(meta) ? "" : ("\n<color=#9a93ad><size=11>" + meta + "</size></color>"));
                 TextMeshProUGUI label = UiKit.Text(
                     bubble.transform,

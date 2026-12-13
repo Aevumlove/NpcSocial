@@ -31,6 +31,7 @@ namespace NpcSocial
 
         private static string cachedPromptFilePath = "";
         private static string cachedPromptFileText = "";
+        public static string LastAiErrorSummary { get; private set; }
 
         public static string CustomPromptFilePath
         {
@@ -318,20 +319,28 @@ namespace NpcSocial
                 float desireBase = 0f;
                 string memory = null;
                 bool usedAi = false;
+                string aiFailReason = "";
 
                 try
                 {
                     if (IsConfigured())
                     {
+                        LastAiErrorSummary = "";
                         try
                         {
-                            string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 300);
+                            string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 600);
                             reply = CleanWriterText(raw, contact.Name);
                             usedAi = !string.IsNullOrWhiteSpace(reply);
+                            if (!usedAi)
+                            {
+                                aiFailReason = !string.IsNullOrEmpty(LastAiErrorSummary) ? LastAiErrorSummary : "模型返回为空";
+                                Plugin.Log.LogWarning("NpcSocial AI reply empty for " + contact.Name + " (" + contact.Channel + "): " + aiFailReason);
+                            }
                         }
                         catch (Exception e)
                         {
-                            Plugin.Log.LogWarning("NpcSocial AI request failed (" + e.GetType().Name + ")");
+                            aiFailReason = e.GetType().Name + ": " + Short(e.Message, 50);
+                            Plugin.Log.LogWarning("NpcSocial AI request failed for " + contact.Name + " (" + e.GetType().Name + "): " + Short(e.Message, 120));
                         }
                     }
 
@@ -347,9 +356,14 @@ namespace NpcSocial
                 }
 
                 bool deferToJudge = usedAi && IsJudgeConfigured();
+                bool notifyAiFallback = IsConfigured() && !usedAi && !string.IsNullOrEmpty(aiFailReason);
                 SocialRuntime.MainThread.Enqueue(delegate
                 {
                     ClearBusy(contact.Id);
+                    if (notifyAiFallback)
+                    {
+                        SocialOverlay.ShowToast("AI 未返回有效回复（" + aiFailReason + "），已暂用默认回复");
+                    }
                     if (!string.IsNullOrWhiteSpace(reply))
                     {
                         SocialChatMessage npcMsg = ApplyNpcReply(
@@ -408,13 +422,13 @@ namespace NpcSocial
                 {
                     try
                     {
-                        string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 260);
+                        string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 450);
                         reply = CleanWriterText(raw, contact.Name);
                         usedAi = !string.IsNullOrWhiteSpace(reply);
                     }
                     catch (Exception e)
                     {
-                        Plugin.Log.LogWarning("NpcSocial AI event reply failed (" + e.GetType().Name + ")");
+                        Plugin.Log.LogWarning("NpcSocial AI event reply failed (" + e.GetType().Name + "): " + Short(e.Message, 100));
                     }
                 }
 
@@ -516,7 +530,8 @@ namespace NpcSocial
                     bool alreadyAnalyzed = albumPhoto != null && albumPhoto.AiAnalyzed && !string.IsNullOrWhiteSpace(albumPhoto.AiDescription);
                     if (!alreadyAnalyzed && IsVisionEnabled())
                     {
-                        string visionDesc = await AnalyzePhotoWithVisionAsync(relPath, cleanDesc);
+                        string vHint = BuildAlbumVisionHint(albumPhoto);
+                        string visionDesc = await AnalyzePhotoWithVisionAsync(relPath, cleanDesc, vHint);
                         if (!string.IsNullOrWhiteSpace(visionDesc) && visionDesc != cleanDesc)
                         {
                             effectiveDesc = visionDesc;
@@ -540,21 +555,32 @@ namespace NpcSocial
                         affBase += 2.5f;
                         trustBase += 1.5f;
                     }
+                    bool isSelfie = albumPhoto != null ? albumPhoto.PlayerInFrame : (isNsfw || cleanDesc.Contains("自拍") || cleanDesc.Contains("露出"));
+                    string playerCallName = contact.Channel == "local" ? "真菜香" : "M-chan";
                     string coHint = isCoPhoto ? ("，注意这是你们俩刚刚同框的合照") : "";
-                    string instruction = "她刚刚给你发了一张现场拍下的照片（照片画面：" + effectiveDesc + (isNsfw ? "，属于比较大胆的私人露出抓拍" : "") + coHint + "）。请结合你看到的画面内容、你们的关系和身份边界做出真实回应。";
+                    string censorHint = (albumPhoto != null && albumPhoto.IsFaceCensored) ? "她把脸部打了马赛克遮挡，" : "";
+                    string instruction;
+                    if (isSelfie)
+                    {
+                        instruction = "她刚刚给你发了一张她本人出镜的自拍/现场照（重要：照片画面里出镜的主角女生就是" + playerCallName + "本人！" + censorHint + "照片画面：" + effectiveDesc + (isNsfw ? "，属于私人露出抓拍" : "") + coHint + "）。请认出照片里的人就是她本人，并结合画面、你们的关系和身份边界做出真实回应。";
+                    }
+                    else
+                    {
+                        instruction = "她刚刚给你发了一张她刚拍下的现场照片（没有拍到她本人出镜；照片画面：" + effectiveDesc + coHint + "）。请结合你看到的画面内容、你们的关系和身份边界做出真实回应。";
+                    }
                     string userPrompt = BuildUserPrompt(contact, instruction);
 
                     if (IsConfigured())
                     {
                         try
                         {
-                            string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 280);
+                            string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 550);
                             reply = CleanWriterText(raw, contact.Name);
                             usedAi = !string.IsNullOrWhiteSpace(reply);
                         }
                         catch (Exception e)
                         {
-                            Plugin.Log.LogWarning("NpcSocial AI photo reply failed (" + e.GetType().Name + ")");
+                            Plugin.Log.LogWarning("NpcSocial AI photo reply failed (" + e.GetType().Name + "): " + Short(e.Message, 100));
                         }
                     }
 
@@ -766,13 +792,13 @@ namespace NpcSocial
                 {
                     try
                     {
-                        string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 280);
+                        string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 500);
                         reply = CleanWriterText(raw, contact.Name);
                         usedAi = !string.IsNullOrWhiteSpace(reply);
                     }
                     catch (Exception e)
                     {
-                        Plugin.Log.LogWarning("NpcSocial AI exposure reply failed (" + e.GetType().Name + ")");
+                        Plugin.Log.LogWarning("NpcSocial AI exposure reply failed (" + e.GetType().Name + "): " + Short(e.Message, 100));
                     }
                 }
 
@@ -1306,6 +1332,16 @@ namespace NpcSocial
 
         public static void PublishPlayerPost(string channel, string caption, bool nsfw, string visibility, bool localVisible, string imagePath, string imageDesc, List<string> extraImages, List<string> hiddenFrom, Action onUpdated)
         {
+            PublishPlayerPost(channel, caption, nsfw, visibility, localVisible, imagePath, imageDesc, extraImages, hiddenFrom, false, onUpdated);
+        }
+
+        public static void PublishPlayerPost(string channel, string caption, bool nsfw, string visibility, bool localVisible, string imagePath, string imageDesc, List<string> extraImages, List<string> hiddenFrom, bool faceCensored, Action onUpdated)
+        {
+            PublishPlayerPost(channel, caption, nsfw, visibility, localVisible, imagePath, imageDesc, extraImages, hiddenFrom, faceCensored, "", onUpdated);
+        }
+
+        public static void PublishPlayerPost(string channel, string caption, bool nsfw, string visibility, bool localVisible, string imagePath, string imageDesc, List<string> extraImages, List<string> hiddenFrom, bool faceCensored, string statusTag, Action onUpdated)
+        {
             List<string> extras = extraImages != null ? new List<string>(extraImages) : new List<string>();
             if (string.IsNullOrWhiteSpace(caption) && string.IsNullOrWhiteSpace(imagePath) && extras.Count == 0) return;
             string clean = string.IsNullOrWhiteSpace(caption) ? "分享了一组照片" : caption.Trim();
@@ -1324,6 +1360,31 @@ namespace NpcSocial
             bool daytime = PlayerData.isdaytime;
             double now = SocialStore.NowUnix();
 
+            List<string> extractedTags = SocialStore.ExtractTags(clean);
+            int initViews = Rng.Next(8, 28);
+            int initLikes = 0;
+            if (ch == "online" && extractedTags.Count > 0)
+            {
+                List<TrendingTopic> hotTop = SocialStore.SnapshotTrendingTopics("online", 3);
+                bool hitHot = false;
+                for (int hi = 0; hi < hotTop.Count && !hitHot; hi++)
+                {
+                    for (int ei = 0; ei < extractedTags.Count; ei++)
+                    {
+                        if (string.Equals(hotTop[hi].Tag, extractedTags[ei], StringComparison.OrdinalIgnoreCase))
+                        {
+                            hitHot = true;
+                            break;
+                        }
+                    }
+                }
+                if (hitHot)
+                {
+                    initViews += Rng.Next(35, 95);
+                    initLikes += Rng.Next(2, 7);
+                }
+            }
+
             SocialPost post = new SocialPost
             {
                 Id = "post_" + Guid.NewGuid().ToString("N").Substring(0, 8),
@@ -1332,19 +1393,21 @@ namespace NpcSocial
                 AuthorName = ch == "online" ? "M-chan" : "真菜香",
                 AuthorTag = ch == "online" ? "Skyline 主页" : "现实动态",
                 StageDisplay = stageDisplay,
+                StatusTag = statusTag != null ? statusTag.Trim() : "",
                 Caption = clean,
                 Unix = now,
-                Likes = 0,
+                Likes = initLikes,
                 LikedByMe = false,
                 Nsfw = nsfw,
                 Visibility = string.IsNullOrEmpty(visibility) ? "public" : visibility,
                 LocalVisible = ch == "local" ? true : localVisible,
-                Views = Rng.Next(8, 28),
+                Views = initViews,
                 ImagePath = mainImg,
                 ImageDesc = imageDesc ?? "",
+                FaceCensored = faceCensored,
                 ExtraImages = extras,
                 HiddenFrom = hiddenFrom != null ? new List<string>(hiddenFrom) : new List<string>(),
-                Tags = SocialStore.ExtractTags(clean),
+                Tags = extractedTags,
                 Comments = new List<SocialPostComment>()
             };
 
@@ -1361,7 +1424,7 @@ namespace NpcSocial
                 }
             }
 
-            if (ch == "online" && localVisible && nsfw)
+            if (ch == "online" && localVisible && nsfw && !faceCensored)
             {
                 List<NpcContact> allContacts = SocialStore.SnapshotContacts();
                 for (int i = 0; i < allContacts.Count; i++)
@@ -1741,34 +1804,91 @@ namespace NpcSocial
                 hintNames.Add(existingAmbs[i].Name + "(" + (existingAmbs[i].Gender == "male" ? "男" : "女") + "," + existingAmbs[i].Tag + ")");
             }
 
+            List<string> recentCaptions = new List<string>();
+            List<SocialPost> prevPosts = SocialStore.SnapshotPosts(ch);
+            for (int i = 0; i < prevPosts.Count && i < 5; i++)
+            {
+                if (!string.IsNullOrWhiteSpace(prevPosts[i].Caption))
+                {
+                    recentCaptions.Add(Short(prevPosts[i].Caption, 26));
+                }
+            }
+
+            string[] archetypePool = ch == "online"
+                ? new string[]
+                {
+                    "极短情绪吐槽/碎碎念（5-18字，不带#标签，像随手发泄）",
+                    "刚经历社死或心跳加速瞬间的语无伦次抓狂（可不带或带1个#标签）",
+                    "半夜失眠/犯困/emo的断句自言自语（口语化、像对着空气说话）",
+                    "对某件小事/路人/天气/物价的嫌弃避雷或吐槽（不端着、不文艺）",
+                    "带点小心机或炫耀/试探的穿搭或大胆想法（真实网感、不写成作文）",
+                    "无聊到发疯随口找人唠嗑或发个离谱提问（带1个自然#标签）",
+                    "刚下班/刚熬完夜彻底摆烂的真实抱怨（短句、真实累感）",
+                    "路边随手吃瓜/撞见怪事顺嘴一提（八卦口吻，不升华主题）"
+                }
+                : new string[]
+                {
+                    "随手安利或吐槽附近便利店/吃的（极短口语，像发朋友圈）",
+                    "刚下课/打工摸鱼/累瘫的真实碎碎念",
+                    "提醒或吐槽樱台公寓/天气/快递的邻里随口一说",
+                    "路边遇到猫或小事随手一记（自然短句，不煽情）"
+                };
+
+            List<string> pickedArchetypes = new List<string>(archetypePool);
+            for (int i = pickedArchetypes.Count - 1; i > 0; i--)
+            {
+                int j = Rng.Next(i + 1);
+                string tmp = pickedArchetypes[i];
+                pickedArchetypes[i] = pickedArchetypes[j];
+                pickedArchetypes[j] = tmp;
+            }
+            if (pickedArchetypes.Count > count)
+            {
+                pickedArchetypes.RemoveRange(count, pickedArchetypes.Count - count);
+            }
+
             Task.Run(async delegate
             {
                 List<GeneratedPostDraft> drafts = new List<GeneratedPostDraft>();
 
-                if (IsConfigured())
+                string epUrl, epKey, epModel;
+                float epTemp;
+                int epTimeout;
+                bool hasEp = ResolveJudgeEndpoint(out epUrl, out epKey, out epModel, out epTemp, out epTimeout);
+                if (!hasEp)
+                {
+                    hasEp = ResolveWriterEndpoint(out epUrl, out epKey, out epModel, out epTemp, out epTimeout);
+                }
+
+                if (hasEp)
                 {
                     try
                     {
-                        string sysPrompt = "你是日本同城社交模拟器的社区内容生成器。必须只输出合法 JSON，不要输出任何额外说明或代码块标记。";
+                        string sysPrompt = "你是日本同城社交社区里的真实活人发帖生成器。必须只输出合法 JSON，不要输出任何额外说明或代码块标记。严禁 AI 作文味、严禁文艺抒情腔和工整对仗。";
                         StringBuilder up = new StringBuilder();
-                        up.AppendLine("当前场景环境：" + stageDisplay + "，时间：" + (daytime ? "白天" : "夜晚") + "。");
+                        up.AppendLine("当前场景：" + stageDisplay + "，" + (daytime ? "白天" : "夜晚") + "。");
                         if (ch == "online")
                         {
-                            up.AppendLine("请为里网社交平台「Skyline」（同城夜间出行、随拍、匿名交友社区，带微撩/好奇氛围，可偶尔有一条较大胆但不过分露骨的深夜心情）生成 " + count + " 条不同网友的动态帖子。");
+                            up.AppendLine("请为匿名/里网社区「Skyline」生成 " + count + " 条截然不同的普通网友动态，像真人在微博/X上随手发的碎碎念或状态。");
                             up.AppendLine("硬性要求：");
-                            up.AppendLine("1. 必须男女混合（至少既有 \"female\" 也有 \"male\"）。");
-                            up.AppendLine("2. 可复用以下背景板账号中的 1 位（" + string.Join("；", hintNames.ToArray()) + "），其余请起新鲜自然的同城网名（2-9字，绝对不要用 M-chan、真菜香、藤原凛、白石彩）。");
+                            up.AppendLine("1. 每条分别按这些状态来写：" + string.Join(" / ", pickedArchetypes.ToArray()) + "。");
+                            up.AppendLine("2. 要有强烈活人感：字数参差不齐（有的就6-15字一句话，有的两句吐槽或抓狂），带真实口语和情绪词（如救命/笑死/离谱/真服了/困死了/谁懂/算了/卧槽）；严禁「瞬间治愈了…」「有人也喜欢这种感觉吗」这种 AI 作文模板。");
+                            up.AppendLine("3. 标签要克制：这批里最多一半带 1 个自然 #标签，其余完全不要带 #；男女混合（既有 \"female\" 也有 \"male\"）。");
+                            up.AppendLine("4. 可复用以下账号中至多 1 位（" + string.Join("；", hintNames.ToArray()) + "），其余请起自然接地气的网名（2-9字，别用 M-chan、真菜香、藤原凛、白石彩）。");
                         }
                         else
                         {
-                            up.AppendLine("请为现实生活社交圈「Message」（樱台公寓邻居、商店街店员、同校同学的日常动态）生成 " + count + " 条自然温和的生活向帖子。");
-                            up.AppendLine("可选熟人或邻里：" + string.Join("；", hintNames.ToArray()) + "，也可加入 1 位新街坊/同学。");
-                            up.AppendLine("nsfw 必须全为 false。");
+                            up.AppendLine("请为现实社交圈「Message」生成 " + count + " 条自然真实的同学/街坊朋友圈短动态，分别按：" + string.Join(" / ", pickedArchetypes.ToArray()) + "。");
+                            up.AppendLine("口语短句为主、禁止散文腔，最多一半带 1 个 #标签；可选熟人或新街坊（" + string.Join("；", hintNames.ToArray()) + "），nsfw 必须全为 false。");
                         }
-                        up.AppendLine("严格返回如下 JSON 格式：");
-                        up.AppendLine("{\"posts\":[{\"name\":\"网名\",\"gender\":\"female或male\",\"tag\":\"频道·简短标签\",\"bio\":\"一句话简介\",\"personality\":\"2句话性格设定\",\"style\":\"说话风格\",\"stage\":\"从 Residence/Convenience/Park/Street/ShoppingMall/StationFront/Underpass/FashionShop/City 中选一个\",\"caption\":\"1-3句正文，附带1-2个#话题标签\",\"nsfw\":false}]}");
+                        if (recentCaptions.Count > 0)
+                        {
+                            up.AppendLine("别和这些最近动态撞梗或句式雷同：" + string.Join(" | ", recentCaptions.ToArray()));
+                        }
+                        up.AppendLine("严格返回如下精简 JSON：");
+                        up.AppendLine("{\"posts\":[{\"name\":\"网名\",\"gender\":\"female或male\",\"tag\":\"简短人设标签\",\"stage\":\"Residence/Convenience/Park/Street/ShoppingMall/StationFront/Underpass/FashionShop/City/Apart\",\"caption\":\"正文\",\"nsfw\":false}]}");
 
-                        string raw = await CallOpenAiAsync(sysPrompt, up.ToString(), 900);
+                        string raw = await CallEndpointAsync(epUrl, epKey, epModel, 0.92f, epTimeout, ApplyCustomPrompt(sysPrompt, true), up.ToString(), 720);
                         drafts = ParseBatchFeedJson(raw, ch);
                     }
                     catch (Exception e)
@@ -1802,15 +1922,25 @@ namespace NpcSocial
                                 AmbientAccount amb = null;
                                 if (formal == null)
                                 {
+                                    string cleanTag = string.IsNullOrWhiteSpace(d.Tag) ? (ch == "online" ? "Skyline · 同城网友" : "现实 · 同城街坊") : d.Tag;
+                                    string autoBio = !string.IsNullOrWhiteSpace(d.Bio)
+                                        ? d.Bio
+                                        : (ch == "online" ? ("常在" + stageDisplay + "一带冒泡的匿名网友。") : ("住在樱台附近的街坊/同校生。"));
+                                    string autoPersona = !string.IsNullOrWhiteSpace(d.Personality)
+                                        ? d.Personality
+                                        : ("标签是「" + cleanTag + "」，说话很真实随性，想到什么就发什么。");
+                                    string autoStyle = !string.IsNullOrWhiteSpace(d.Style)
+                                        ? d.Style
+                                        : "口语短句、带点网感和情绪起伏、像真人在聊天。";
                                     amb = SocialStore.UpsertAmbientAccount(new AmbientAccount
                                     {
                                         Name = d.Name,
                                         Channel = ch,
                                         Gender = d.Gender == "male" ? "male" : "female",
-                                        Tag = string.IsNullOrWhiteSpace(d.Tag) ? (ch == "online" ? "Skyline · 同城网友" : "现实 · 同城街坊") : d.Tag,
-                                        Bio = d.Bio,
-                                        Personality = d.Personality,
-                                        Style = d.Style,
+                                        Tag = cleanTag,
+                                        Bio = autoBio,
+                                        Personality = autoPersona,
+                                        Style = autoStyle,
                                         PreferredStages = !string.IsNullOrEmpty(d.StageRaw) ? new List<string> { d.StageRaw } : new List<string>()
                                     });
                                 }
@@ -1827,6 +1957,7 @@ namespace NpcSocial
                                     AuthorName = d.Name,
                                     AuthorTag = authorTag,
                                     StageDisplay = postPlace,
+                                    StatusTag = "",
                                     Caption = d.Caption.Trim(),
                                     Unix = baseNow - i * 45.0,
                                     Likes = Rng.Next(3, ch == "online" ? 24 : 9),
@@ -1929,9 +2060,24 @@ namespace NpcSocial
             bool masked,
             Action onUpdated)
         {
+            PublishWitnessCandidPostAsync(relPath, fallbackMeta, stageDisplay, daytime, exposedPart, witnessGender, masked, masked ? "eyemask" : "", onUpdated);
+        }
+
+        public static void PublishWitnessCandidPostAsync(
+            string relPath,
+            string fallbackMeta,
+            string stageDisplay,
+            bool daytime,
+            string exposedPart,
+            string witnessGender,
+            bool masked,
+            string faceHiddenReason,
+            Action onUpdated)
+        {
             if (string.IsNullOrWhiteSpace(relPath)) return;
 
             string gNorm = witnessGender == "male" ? "male" : "female";
+            string hiddenReason = string.IsNullOrEmpty(faceHiddenReason) ? (masked ? "eyemask" : "") : faceHiddenReason;
             List<AmbientAccount> pool = SocialStore.SnapshotAmbientAccounts("online", true);
             List<AmbientAccount> sameGender = new List<AmbientAccount>();
             for (int i = 0; i < pool.Count; i++)
@@ -1951,7 +2097,7 @@ namespace NpcSocial
                 {
                     try
                     {
-                        string vd = await AnalyzePhotoWithVisionAsync(relPath, fallbackMeta, "这是一张路人在街上偶然偷拍到女生大胆露出的目击现场照");
+                        string vd = await AnalyzePhotoWithVisionAsync(relPath, fallbackMeta, "这是一张路人在街上偶然偷拍到女生（玩家本人）大胆露出的目击现场照");
                         if (!string.IsNullOrWhiteSpace(vd)) visionDesc = vd;
                     }
                     catch { }
@@ -1961,6 +2107,11 @@ namespace NpcSocial
                 string authorTag = pickedAmb != null ? pickedAmb.Tag : "Skyline · 同城街拍目击";
                 string caption = null;
                 string newName = null;
+                string faceDesc = hiddenReason == "back"
+                    ? "背面拍摄未拍到正脸"
+                    : (hiddenReason == "mosaic"
+                        ? "拍摄者已给她的面部打了马赛克"
+                        : (masked ? "戴着眼罩遮住了眼睛" : "正面拍到且未遮脸，五官清晰可辨"));
 
                 if (IsConfigured())
                 {
@@ -1969,12 +2120,12 @@ namespace NpcSocial
                         string sysPrompt = "你是 Skyline 匿名社区的内容生成器。路人刚刚在街上拍到一名大胆露出的女生并火速发到 Skyline，只输出合法 JSON，不要代码块或额外说明。";
                         string uPrompt = "目击场景：" + stageDisplay + "，" + (daytime ? "白天" : "夜晚")
                             + "，照片识别画面：" + Short(visionDesc, 120)
-                            + "，女生脸部特征：" + (masked ? "戴着眼罩遮住了眼睛" : "没有戴眼罩，五官清晰可辨")
+                            + "，女生脸部特征：" + faceDesc
                             + "。\n目击者性别：" + (gNorm == "male" ? "男" : "女")
                             + (pickedAmb != null ? ("（可沿用网名：" + pickedAmb.Name + "）") : "")
                             + "。\n请写一条震惊/兴奋的偷拍目击帖正文（1-3句，附带 #街拍目击 和 #" + stageDisplay + " 标签，语气像真实网友分享猛料）。\n"
                             + "严格输出 JSON：{\"name\":\"" + authorName + "\",\"caption\":\"动态正文\"}";
-                        string raw = await CallOpenAiAsync(sysPrompt, uPrompt, 280);
+                        string raw = await CallOpenAiAsync(sysPrompt, uPrompt, 360);
                         string sub = ExtractFirstJsonObject(raw);
                         if (!string.IsNullOrEmpty(sub))
                         {
@@ -2031,6 +2182,8 @@ namespace NpcSocial
                         Nsfw = true,
                         IsWitnessPost = true,
                         WitnessMasked = masked,
+                        WitnessFaceHiddenReason = hiddenReason,
+                        FaceCensored = hiddenReason == "mosaic",
                         Visibility = "public",
                         LocalVisible = !masked,
                         Views = Rng.Next(58, 175),
@@ -2059,7 +2212,10 @@ namespace NpcSocial
 
                     if (masked)
                     {
-                        string maskTip = "Skyline 出现了「" + authorName + "」发的路人偷拍目击帖！（因戴着眼罩遮脸，现实熟人暂未认出）";
+                        string reasonDesc = hiddenReason == "back"
+                            ? "背面角度未露正脸"
+                            : (hiddenReason == "mosaic" ? "面部已打码" : "戴着眼罩遮脸");
+                        string maskTip = "Skyline 出现了「" + authorName + "」发的路人偷拍目击帖！（因" + reasonDesc + "，现实熟人暂未认出）";
                         SocialStore.AddNotification("online", finalAuthorId, post.Id, maskTip);
                         try { MessagePanelView.AddMessage(maskTip, MessagePanelView.MessageType.Log); } catch { }
                     }
@@ -2218,8 +2374,25 @@ namespace NpcSocial
             public string Personality;
             public string Style;
             public string StageRaw;
+            public string StatusTag;
             public string Caption;
             public bool Nsfw;
+        }
+
+        private class FallbackPostEntry
+        {
+            public string Caption;
+            public string StatusTag;
+            public string StageRaw;
+            public bool Nsfw;
+
+            public FallbackPostEntry(string caption, string statusTag, string stageRaw, bool nsfw)
+            {
+                Caption = caption;
+                StatusTag = statusTag;
+                StageRaw = stageRaw;
+                Nsfw = nsfw;
+            }
         }
 
         private static string BuildAmbientPrompt(AmbientAccount amb, string stageDisplay, bool daytime)
@@ -2256,6 +2429,8 @@ namespace NpcSocial
                         {
                             stage = "StationFront";
                         }
+                        string rawStatus = ReadString(el, "status");
+                        if (rawStatus.Length > 8) rawStatus = rawStatus.Substring(0, 8);
                         list.Add(new GeneratedPostDraft
                         {
                             Name = name.Length > 14 ? name.Substring(0, 14) : name,
@@ -2265,6 +2440,7 @@ namespace NpcSocial
                             Personality = ReadString(el, "personality"),
                             Style = ReadString(el, "style"),
                             StageRaw = stage,
+                            StatusTag = rawStatus,
                             Caption = caption.Length > 200 ? caption.Substring(0, 200) : caption,
                             Nsfw = channel == "online" && ReadBool(el, "nsfw", false)
                         });
@@ -2284,7 +2460,6 @@ namespace NpcSocial
             List<AmbientAccount> pool = SocialStore.SnapshotAmbientAccounts(channel, false);
             if (pool.Count == 0) return list;
 
-            // Shuffle indices
             for (int i = pool.Count - 1; i > 0; i--)
             {
                 int j = Rng.Next(i + 1);
@@ -2293,27 +2468,93 @@ namespace NpcSocial
                 pool[j] = tmp;
             }
 
-            string[] skyLines = new string[]
+            FallbackPostEntry[] skyEntries = new FallbackPostEntry[]
             {
-                daytime ? "白天偷偷穿了件比较大胆的内搭出门逛街，心里一直悬着。 #街头随拍 #心跳瞬间" : "深夜独自走过空无一人的站前街区，路灯照在身上莫名有种释放感。 #深夜散步 #站前广场",
-                "刚从购物中心侧门出来吹风，同城有人现在还没睡、想找人随便聊聊吗？ #同城夜聊 #夜景随拍",
-                "这个时间点街角居然一个人都没有，差点忍不住把外套也脱掉拍照了。 #心跳瞬间 #深夜散步",
-                "路过地下通道的时候回声特别明显，每走几步都要回头看一眼。 #地下通道 #夜景随拍"
-            };
-            string[] locLines = new string[]
-            {
-                "便利店新品甜品意外很好吃，买完顺路在樱台公寓附近散了会儿步。 #樱台日常 #便利店",
-                "商店街那边今天人不算多，阳光正好适合出门买点日用品。 #商店街 #樱台日常",
-                "下午在公园长椅上坐了一会儿，风吹过来差点睡着。 #公园散步"
+                new FallbackPostEntry(daytime ? "大衣里就搭了个贴身背心出门，风一吹差点兜不住……吓死" : "里面真空套长风衣，照镜子自己都觉得离谱 #今日穿搭", "", "FashionShop", true),
+                new FallbackPostEntry("站前那家新开的拉面咸得要死，踩雷了真服了", "", "StationFront", false),
+                new FallbackPostEntry("睡不着啊啊啊有没有还没睡的出来聊五毛钱", "", "Apart", false),
+                new FallbackPostEntry("这天气冷得离谱，怎么还有人光腿逛街的，佩服", "", "City", false),
+                new FallbackPostEntry("试衣间外面突然站了俩人聊天，我里面光着愣是蹲了五分钟没敢动笑死 #试衣间", "", "ShoppingMall", true),
+                new FallbackPostEntry("无聊死了，站前附近有没有同样睡不着出来压马路的 #同城求搭", "", "Convenience", false),
+                new FallbackPostEntry("刚才购物中心后门好像有人举着手机狂跑，这片区今晚有瓜？", "", "ShoppingMall", false),
+                new FallbackPostEntry("刚下班整个人像被榨干，在天桥站着吹了十分钟风完全不想回家", "", "City", false),
+                new FallbackPostEntry("夜跑三公里打卡，出完汗吹风是真爽啊", "", "Park", false),
+                new FallbackPostEntry("买的新裙子短得要命，家里对镜试了三遍还是没敢穿出门 #今日穿搭", "", "Apart", false),
+                new FallbackPostEntry("有人懂吗，就是大衣里面什么都不穿出门那种又慌又上头的感觉…… #深夜树洞", "", "Street", true),
+                new FallbackPostEntry("樱台巷口那只三花猫又在碰瓷路人，肥得像个煤气罐", "", "Residence", false),
+                new FallbackPostEntry("地下通道十一点后一个人没有，自己脚步声回音听得起鸡皮疙瘩 #地下通道", "", "Underpass", true),
+                new FallbackPostEntry("救命刚才在便利店差点撞见熟人，手抖得连零钱都掉了……", "", "Convenience", false),
+                new FallbackPostEntry("风好大把衣摆吹开了卧槽，还好对面大叔低头玩手机没注意 #心跳瞬间", "", "Street", true),
+                new FallbackPostEntry("有些话朋友圈发不了一点，只能半夜跑 Skyline 倒垃圾", "", "Apart", false),
+                new FallbackPostEntry("喝了半罐梅子酒有点上头，突然很想干点平时不敢干的事 #微醺时刻", "", "Apart", false),
+                new FallbackPostEntry("算了不熬了，再刷手机明天早八直接去世", "", "Apart", false),
+                new FallbackPostEntry("刚才拍夜景手抖全糊了，就当是氛围感吧 #夜景随拍", "", "StationFront", false),
+                new FallbackPostEntry("在外面偷偷拉开一秒马上扣上，心跳到现在还没慢下来……", "", "Street", true)
             };
 
-            string[] lines = channel == "online" ? skyLines : locLines;
+            FallbackPostEntry[] locEntries = new FallbackPostEntry[]
+            {
+                new FallbackPostEntry("樱台便利店新出的焦糖布丁居然又卖完了，连跑两天扑空真服了", "", "Convenience", false),
+                new FallbackPostEntry("楼下信箱贴通知说明天下午停水两小时，大家记得提前接点水啊 #樱台日常", "", "Residence", false),
+                new FallbackPostEntry("早八差点迟到，拖鞋都没换差点穿着冲出公寓门笑死", "", "Residence", false),
+                new FallbackPostEntry("超市八点半熟食半价我直接抢到最后一盒炸猪排，今晚爽了", "", "ShoppingMall", false),
+                new FallbackPostEntry("打工站了一下午腿快断了，下班必须买杯热奶茶续命", "", "Street", false),
+                new FallbackPostEntry("外面降温好猛，还在街上逛的记得把扣子系上", "", "Park", false),
+                new FallbackPostEntry("公园长椅底下蹲了两只小橘猫，完全不怕人随便摸 #樱台日常", "", "Park", false),
+                new FallbackPostEntry("专业课笔记整理到头秃，有没有好心人借我抄一下第三章", "", "Apart", false),
+                new FallbackPostEntry("自助洗衣房最右边那台烘干机终于修好了，刚刚烘完暖呼呼的", "", "Laundry", false),
+                new FallbackPostEntry("周末社团聚餐定在站前那家烤肉了，穷学生钱包又要缩水", "", "StationFront", false),
+                new FallbackPostEntry("花店门口今天摆了一排小雏菊，路过心情莫名变好", "", "Street", false),
+                new FallbackPostEntry("快递柜又满了，大件全堆在门卫室门口找半天", "", "Residence", false)
+            };
+
+            FallbackPostEntry[] poolEntries = channel == "online" ? skyEntries : locEntries;
+            List<FallbackPostEntry> candidates = new List<FallbackPostEntry>(poolEntries);
+            for (int i = candidates.Count - 1; i > 0; i--)
+            {
+                int j = Rng.Next(i + 1);
+                FallbackPostEntry tmp = candidates[i];
+                candidates[i] = candidates[j];
+                candidates[j] = tmp;
+            }
+
+            List<string> recentCaps = new List<string>();
+            List<SocialPost> existingPosts = SocialStore.SnapshotPosts(channel);
+            for (int r = 0; r < existingPosts.Count && r < 6; r++)
+            {
+                recentCaps.Add(existingPosts[r].Caption ?? "");
+            }
+
+            int pickIdx = 0;
             for (int i = 0; i < count && i < pool.Count; i++)
             {
                 AmbientAccount a = pool[i];
-                string st = (a.PreferredStages != null && a.PreferredStages.Count > 0)
-                    ? a.PreferredStages[Rng.Next(a.PreferredStages.Count)]
-                    : (channel == "online" ? "StationFront" : "Residence");
+                FallbackPostEntry picked = null;
+                while (pickIdx < candidates.Count)
+                {
+                    FallbackPostEntry cand = candidates[pickIdx];
+                    pickIdx++;
+                    bool dup = false;
+                    for (int rc = 0; rc < recentCaps.Count; rc++)
+                    {
+                        if (recentCaps[rc] == cand.Caption) { dup = true; break; }
+                    }
+                    if (!dup)
+                    {
+                        picked = cand;
+                        break;
+                    }
+                }
+                if (picked == null)
+                {
+                    picked = candidates[i % candidates.Count];
+                }
+
+                string st = !string.IsNullOrEmpty(picked.StageRaw)
+                    ? picked.StageRaw
+                    : ((a.PreferredStages != null && a.PreferredStages.Count > 0)
+                        ? a.PreferredStages[Rng.Next(a.PreferredStages.Count)]
+                        : (channel == "online" ? "StationFront" : "Residence"));
                 list.Add(new GeneratedPostDraft
                 {
                     Name = a.Name,
@@ -2323,8 +2564,9 @@ namespace NpcSocial
                     Personality = a.Personality,
                     Style = a.Style,
                     StageRaw = st,
-                    Caption = lines[Rng.Next(lines.Length)],
-                    Nsfw = channel == "online" && Rng.Next(4) == 0
+                    StatusTag = picked.StatusTag,
+                    Caption = picked.Caption,
+                    Nsfw = channel == "online" && picked.Nsfw
                 });
             }
             return list;
@@ -2448,26 +2690,42 @@ namespace NpcSocial
             }
 
             NpcContact speakerNpc = SocialStore.ContactByName(speaker);
+            AmbientAccount ambSpeaker = speakerNpc == null ? SocialStore.AmbientByName(speaker) : null;
 
             Task.Run(async delegate
             {
                 string reply = null;
                 bool usedAi = false;
 
-                if (IsConfigured() && speakerNpc != null)
+                if (IsConfigured())
                 {
                     try
                     {
-                        string sysPrompt = BuildSystemPrompt(speakerNpc, stageRaw, stageDisplay, daytime, false);
+                        string sysPrompt;
+                        if (speakerNpc != null)
+                        {
+                            sysPrompt = BuildSystemPrompt(speakerNpc, stageRaw, stageDisplay, daytime, false);
+                        }
+                        else if (ambSpeaker != null)
+                        {
+                            sysPrompt = BuildAmbientPrompt(ambSpeaker, stageDisplay, daytime);
+                        }
+                        else
+                        {
+                            sysPrompt = "你是" + (room.Channel == "online" ? "Skyline 同城夜间群聊" : "樱台社区群聊")
+                                + "「" + room.Name + "」里的群友「" + speaker + "」（当前玩家群内昵称：" + (room.Channel == "online" ? "M-chan" : "真菜香")
+                                + "）。请用 1-2 句自然简短的中文群聊口吻发言，不要加自己名字前缀。";
+                        }
                         string userPrompt = playerText != null
                             ? ("在群聊「" + room.Name + "」里，" + playerName + " 刚说了：「" + playerText + "」。请以 " + speaker + " 的口吻在群里接 1 句自然的话。")
                             : ("在群聊「" + room.Name + "」里，请你以 " + speaker + " 的口吻随口发 1 句符合群聊主题的消息。");
-                        string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 180);
+                        string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 360);
                         reply = CleanWriterText(raw, speaker);
                         usedAi = !string.IsNullOrWhiteSpace(reply);
                     }
-                    catch
+                    catch (Exception e)
                     {
+                        Plugin.Log.LogWarning("NpcSocial room AI reply failed (" + e.GetType().Name + "): " + Short(e.Message, 100));
                     }
                 }
 
@@ -2931,7 +3189,7 @@ namespace NpcSocial
                 string visionDesc = "";
                 try
                 {
-                    string extraHint = string.IsNullOrEmpty(photo.CompanionName) ? "" : ("，同框人物：" + photo.CompanionName);
+                    string extraHint = BuildAlbumVisionHint(photo);
                     visionDesc = await AnalyzePhotoWithVisionAsync(photo.ImagePath, "", extraHint);
                 }
                 catch (Exception e)
@@ -2989,6 +3247,29 @@ namespace NpcSocial
                 if (desc.Contains(kw[i])) return true;
             }
             return false;
+        }
+
+        private static string BuildAlbumVisionHint(SocialPhoto photo)
+        {
+            if (photo == null) return "";
+            StringBuilder hb = new StringBuilder();
+            if (photo.PlayerInFrame)
+            {
+                hb.Append("，画面中的主要女性角色就是玩家本人（真菜香 / M-chan）出镜拍摄，请描述她本人的穿着、姿态和所在环境");
+                if (photo.IsFaceCensored)
+                {
+                    hb.Append("（她的脸部已打马赛克遮挡）");
+                }
+            }
+            else
+            {
+                hb.Append("，注意：这是一张没有玩家本人出镜的环境或风景随拍");
+            }
+            if (!string.IsNullOrEmpty(photo.CompanionName))
+            {
+                hb.Append("，同框人物：" + photo.CompanionName);
+            }
+            return hb.ToString();
         }
 
         private static async Task<string> AnalyzePhotoWithVisionAsync(string relPath, string fallbackDesc)
@@ -3076,7 +3357,7 @@ namespace NpcSocial
             }
             else
             {
-                boundaryText = "你是通过同城线上认识的网友（" + c.Tag + "）。你只知道她网上的昵称 M-chan（除非她亲自告诉你真名或线下认识）。" + (c.KnowsPrivate ? " 她曾经给你看过相当大胆的私人照片。" : "");
+                boundaryText = "你是通过同城线上认识的网友（" + c.Tag + "）。你只知道她网上的昵称 M-chan（除非她亲自告诉你真名或线下认识）。" + (c.KnowsPrivate ? " 她曾经和你分享过私密抓拍。" : "");
                 playerName = "M-chan";
                 sb.AppendLine("身份边界：" + boundaryText);
                 sb.AppendLine("玩家昵称：M-chan。");
@@ -3216,11 +3497,14 @@ namespace NpcSocial
                 {
                     using (HttpResponseMessage resp = await Http.SendAsync(req, cts.Token))
                     {
+                        string respText = await resp.Content.ReadAsStringAsync();
                         if (!resp.IsSuccessStatusCode)
                         {
-                            throw new HttpRequestException("HTTP " + (int)resp.StatusCode);
+                            string snippet = Short(respText, 120);
+                            string errMsg = "HTTP " + (int)resp.StatusCode + (string.IsNullOrEmpty(snippet) ? "" : (": " + snippet));
+                            LastAiErrorSummary = "HTTP " + (int)resp.StatusCode;
+                            throw new HttpRequestException(errMsg);
                         }
-                        string respText = await resp.Content.ReadAsStringAsync();
                         using (JsonDocument doc = JsonDocument.Parse(respText))
                         {
                             JsonElement root = doc.RootElement;
@@ -3228,13 +3512,51 @@ namespace NpcSocial
                             if (root.TryGetProperty("choices", out choices) && choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() > 0)
                             {
                                 JsonElement first = choices[0];
+                                string finishReason = ReadString(first, "finish_reason");
                                 JsonElement msg;
                                 JsonElement content;
+                                string extracted = "";
                                 if (first.TryGetProperty("message", out msg) && msg.TryGetProperty("content", out content))
                                 {
-                                    return content.GetString() ?? "";
+                                    if (content.ValueKind == JsonValueKind.String)
+                                    {
+                                        extracted = content.GetString() ?? "";
+                                    }
+                                    else if (content.ValueKind == JsonValueKind.Array)
+                                    {
+                                        StringBuilder cb = new StringBuilder();
+                                        foreach (JsonElement part in content.EnumerateArray())
+                                        {
+                                            string pt = ReadString(part, "text");
+                                            if (!string.IsNullOrEmpty(pt)) cb.Append(pt);
+                                        }
+                                        extracted = cb.ToString();
+                                    }
                                 }
+                                if (string.IsNullOrWhiteSpace(extracted))
+                                {
+                                    if (string.Equals(finishReason, "content_filter", StringComparison.OrdinalIgnoreCase)
+                                        || string.Equals(finishReason, "SAFETY", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        LastAiErrorSummary = "内容被接口安全过滤拦截";
+                                    }
+                                    else if (string.Equals(finishReason, "length", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        LastAiErrorSummary = "模型输出或思考超限截断";
+                                    }
+                                    else
+                                    {
+                                        LastAiErrorSummary = "接口返回空内容";
+                                    }
+                                    Plugin.Log.LogWarning("NpcSocial AI empty content (model=" + model + ", finish_reason=" + finishReason + ")");
+                                }
+                                else
+                                {
+                                    LastAiErrorSummary = "";
+                                }
+                                return extracted;
                             }
+                            LastAiErrorSummary = "接口返回无 choices";
                         }
                     }
                 }

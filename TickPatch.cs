@@ -37,7 +37,7 @@ namespace NpcSocial
 
             try
             {
-                if (PlayerData.stage != StageType.None && !PlayerData.gameover && !SocialOverlay.IsTyping() && !PhotoCameraDirector.IsCapturing)
+                if (PhotoService.IsInPlayableScene() && !PlayerData.gameover && !SocialOverlay.IsTyping() && !PhotoCameraDirector.IsCapturing)
                 {
                     if (WasToggleKeyPressed())
                     {

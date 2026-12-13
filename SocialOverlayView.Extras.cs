@@ -153,7 +153,7 @@ namespace NpcSocial
             if (npc != null && npc.IsDynamic) nameLine += "  <color=#54d18b><size=12>[已转正]</size></color>";
             if (blocked) nameLine += "  <color=#ff5fa2>[已拉黑]</color>";
             TextMeshProUGUI nTxt = UiKit.Text(infoCard.transform, nameLine, 18f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(nTxt.gameObject, new Vector2(0.14f, 0.75f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(nTxt.gameObject, new Vector2(0.03f, 0.75f), new Vector2(0.97f, 0.96f), new Vector2(58f, 0f), Vector2.zero);
 
             string bioText;
             if (npc != null)
@@ -170,7 +170,7 @@ namespace NpcSocial
             }
             float bioBottom = isMe ? 0.12f : (npc != null && npc.IsDynamic ? 0.44f : 0.34f);
             TextMeshProUGUI bTxt = UiKit.Text(infoCard.transform, UiKit.Escape(bioText), 13f, UiKit.Muted, TextAlignmentOptions.TopLeft);
-            UiKit.Anchor(bTxt.gameObject, new Vector2(0.14f, bioBottom), new Vector2(0.97f, 0.73f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(bTxt.gameObject, new Vector2(0.03f, bioBottom), new Vector2(0.97f, 0.73f), new Vector2(58f, 0f), Vector2.zero);
 
             List<SocialPost> allPosts = SocialStore.SnapshotPosts(null);
             string latestAuthorCaption = "";

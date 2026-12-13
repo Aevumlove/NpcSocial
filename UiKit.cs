@@ -193,7 +193,7 @@ namespace NpcSocial
 
         public static Button ToggleButton(Transform parent, string label, bool isOn, Action onClick)
         {
-            string prefix = isOn ? "[✓] " : "[ ] ";
+            string prefix = isOn ? "[●] " : "[ ] ";
             Color bg = isOn ? Card2 : Bg;
             Color border = isOn ? Pink : Line;
             Color fg = isOn ? Ink : Muted;

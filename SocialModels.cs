@@ -172,6 +172,7 @@ namespace NpcSocial
         public string AuthorName { get; set; }
         public string AuthorTag { get; set; }
         public string StageDisplay { get; set; }
+        public string StatusTag { get; set; }
         public string Caption { get; set; }
         public double Unix { get; set; }
         public int Likes { get; set; }
@@ -179,6 +180,8 @@ namespace NpcSocial
         public bool Nsfw { get; set; }
         public bool IsWitnessPost { get; set; }
         public bool WitnessMasked { get; set; }
+        public string WitnessFaceHiddenReason { get; set; }
+        public bool FaceCensored { get; set; }
         public string Visibility { get; set; }
         public bool LocalVisible { get; set; }
         public int Views { get; set; }
@@ -197,11 +200,13 @@ namespace NpcSocial
             AuthorName = "";
             AuthorTag = "";
             StageDisplay = "";
+            StatusTag = "";
             Caption = "";
             Visibility = "public";
             Views = 1;
             ImagePath = "";
             ImageDesc = "";
+            WitnessFaceHiddenReason = "";
             ExtraImages = new List<string>();
             HiddenFrom = new List<string>();
             Tags = new List<string>();
@@ -303,6 +308,13 @@ namespace NpcSocial
         public string AiStatus { get; set; }
         public string CompanionId { get; set; }
         public string CompanionName { get; set; }
+        public bool PlayerInFrame { get; set; }
+        public bool FaceVisible { get; set; }
+        public float FaceU { get; set; }
+        public float FaceV { get; set; }
+        public float FaceRadius { get; set; }
+        public bool IsFaceCensored { get; set; }
+        public string OriginalImagePath { get; set; }
 
         public SocialPhoto()
         {
@@ -315,6 +327,7 @@ namespace NpcSocial
             AiStatus = "";
             CompanionId = "";
             CompanionName = "";
+            OriginalImagePath = "";
         }
 
         public string EffectiveDescription()
@@ -356,6 +369,21 @@ namespace NpcSocial
             PreferredStages = new List<string>();
             AvatarType = "NewFemale";
             Size = 1f;
+        }
+    }
+
+    public class TrendingTopic
+    {
+        public string Tag;
+        public int PostCount;
+        public int Heat;
+        public bool IsHot;
+        public bool IsExplosive;
+        public bool HasWitness;
+
+        public TrendingTopic()
+        {
+            Tag = "";
         }
     }
 

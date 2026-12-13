@@ -2,11 +2,35 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using ExposureUnnoticed2.Master.Stage;
+using ExposureUnnoticed2.Object3D.Camera;
+using ExposureUnnoticed2.Object3D.Player.Scripts;
+using ExposureUnnoticed2.Scripts.InGame;
 using SFM_custom_mission_v2;
 using UnityEngine;
 
 namespace NpcSocial
 {
+    public class PhotoCaptureResult
+    {
+        public string RelPath;
+        public string Desc;
+        public bool IsNsfw;
+        public float FinalAspect;
+        public bool PlayerInFrame;
+        public bool FaceVisible;
+        public float FaceU;
+        public float FaceV;
+        public float FaceRadius;
+
+        public PhotoCaptureResult()
+        {
+            RelPath = "";
+            Desc = "";
+            FinalAspect = 16f / 9f;
+        }
+    }
+
     public static class PhotoService
     {
         private const int MaxCacheCount = 16;
@@ -76,9 +100,17 @@ namespace NpcSocial
 
         public static bool CaptureSnapshot(out string relPath, out string desc, out bool isNsfw, out string err)
         {
-            relPath = "";
-            desc = "";
-            isNsfw = false;
+            PhotoCaptureResult res;
+            bool ok = CaptureSnapshotEx(out res, out err);
+            relPath = ok && res != null ? res.RelPath : "";
+            desc = ok && res != null ? res.Desc : "";
+            isNsfw = ok && res != null && res.IsNsfw;
+            return ok;
+        }
+
+        public static bool CaptureSnapshotEx(out PhotoCaptureResult result, out string err)
+        {
+            result = null;
             err = "";
 
             Camera cam = ResolveActiveCamera();
@@ -88,16 +120,12 @@ namespace NpcSocial
                 return false;
             }
 
-            float unusedAspect;
-            return CaptureFromPose(
+            return CaptureFromPoseEx(
                 cam.transform.position,
                 cam.transform.rotation,
                 cam.fieldOfView,
                 16f / 9f,
-                out relPath,
-                out desc,
-                out isNsfw,
-                out unusedAspect,
+                out result,
                 out err);
         }
 
@@ -112,13 +140,139 @@ namespace NpcSocial
             out float finalAspect,
             out string err)
         {
-            relPath = "";
-            desc = "";
-            isNsfw = false;
+            PhotoCaptureResult res;
+            bool ok = CaptureFromPoseEx(pos, rot, fov, aspect, out res, out err);
+            relPath = ok && res != null ? res.RelPath : "";
+            desc = ok && res != null ? res.Desc : "";
+            isNsfw = ok && res != null && res.IsNsfw;
+            finalAspect = ok && res != null ? res.FinalAspect : aspect;
+            return ok;
+        }
+
+        private static bool ppChecked;
+        private static MethodInfo getPpCompMethod;
+        private static PropertyInfo ppFogProp;
+        private static PropertyInfo ppFogEnabledProp;
+
+        private static void TryDisablePostProcessFog(GameObject camGo)
+        {
+            if (camGo == null) return;
+            try
+            {
+                if (!ppChecked)
+                {
+                    ppChecked = true;
+                    Assembly[] asms = AppDomain.CurrentDomain.GetAssemblies();
+                    Type ppType = null;
+                    for (int i = 0; i < asms.Length; i++)
+                    {
+                        ppType = asms[i].GetType("UnityEngine.Rendering.PostProcessing.PostProcessLayer", false);
+                        if (ppType != null) break;
+                    }
+                    if (ppType != null)
+                    {
+                        MethodInfo[] gmCandidates = typeof(GameObject).GetMethods(BindingFlags.Public | BindingFlags.Instance);
+                        for (int i = 0; i < gmCandidates.Length; i++)
+                        {
+                            MethodInfo m = gmCandidates[i];
+                            if (m.Name == "GetComponent" && m.IsGenericMethodDefinition && m.GetParameters().Length == 0)
+                            {
+                                getPpCompMethod = m.MakeGenericMethod(new Type[] { ppType });
+                                break;
+                            }
+                        }
+                        ppFogProp = ppType.GetProperty("fog", BindingFlags.Public | BindingFlags.Instance);
+                        if (ppFogProp != null)
+                        {
+                            ppFogEnabledProp = ppFogProp.PropertyType.GetProperty("enabled", BindingFlags.Public | BindingFlags.Instance);
+                        }
+                    }
+                }
+                if (getPpCompMethod != null && ppFogProp != null && ppFogEnabledProp != null)
+                {
+                    object ppl = getPpCompMethod.Invoke(camGo, null);
+                    if (ppl != null)
+                    {
+                        object fogObj = ppFogProp.GetValue(ppl, null);
+                        if (fogObj != null && ppFogEnabledProp.CanWrite)
+                        {
+                            ppFogEnabledProp.SetValue(fogObj, false, null);
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static GameObject CreatePhotoCameraObject(Camera baseCam, out Camera snapCam)
+        {
+            GameObject camGo = null;
+            snapCam = null;
+            try
+            {
+                if (PatchBaseCameraController.instance != null && PatchBaseCameraController.instance.gameObject != null)
+                {
+                    camGo = UnityEngine.Object.Instantiate<GameObject>(PatchBaseCameraController.instance.gameObject);
+                    if (camGo != null)
+                    {
+                        camGo.name = "NpcSocialPhotoCam";
+                        camGo.tag = "Untagged";
+
+                        BaseCameraController bcc = camGo.GetComponent<BaseCameraController>();
+                        if (bcc != null) UnityEngine.Object.DestroyImmediate(bcc);
+
+                        Component al = camGo.GetComponent("AudioListener");
+                        if (al != null) UnityEngine.Object.DestroyImmediate(al);
+
+                        SphereCollider sc = camGo.GetComponent<SphereCollider>();
+                        if (sc != null) UnityEngine.Object.DestroyImmediate(sc);
+
+                        Rigidbody rb = camGo.GetComponent<Rigidbody>();
+                        if (rb != null) UnityEngine.Object.DestroyImmediate(rb);
+
+                        TryDisablePostProcessFog(camGo);
+                        snapCam = camGo.GetComponent<Camera>();
+                    }
+                }
+            }
+            catch
+            {
+                if (camGo != null)
+                {
+                    try { UnityEngine.Object.DestroyImmediate(camGo); } catch { }
+                    camGo = null;
+                }
+                snapCam = null;
+            }
+
+            if (camGo == null)
+            {
+                camGo = new GameObject("NpcSocialPhotoCam");
+            }
+            if (snapCam == null)
+            {
+                snapCam = camGo.GetComponent<Camera>();
+                if (snapCam == null) snapCam = camGo.AddComponent<Camera>();
+            }
+            snapCam.CopyFrom(baseCam);
+            snapCam.cullingMask = 205520855;
+            return camGo;
+        }
+
+        public static bool CaptureFromPoseEx(
+            Vector3 pos,
+            Quaternion rot,
+            float fov,
+            float aspect,
+            out PhotoCaptureResult result,
+            out string err)
+        {
+            result = null;
             if (aspect <= 0.1f) aspect = 16f / 9f;
             if (aspect < 0.4f) aspect = 0.4f;
             if (aspect > 2.5f) aspect = 2.5f;
-            finalAspect = aspect;
             err = "";
 
             Camera baseCam = ResolveActiveCamera();
@@ -158,19 +312,8 @@ namespace NpcSocial
                 rt = RenderTexture.GetTemporary(width, height, 24);
                 tex = new Texture2D(width, height, TextureFormat.RGB24, false);
 
-                camGo = new GameObject("NpcSocialPhotoCam");
-                Camera snapCam = camGo.AddComponent<Camera>();
-                snapCam.CopyFrom(baseCam);
-                try
-                {
-                    if (PatchBaseCameraController.instance != null && PatchBaseCameraController.instance.tpsCameraMask != 0)
-                    {
-                        snapCam.cullingMask = PatchBaseCameraController.instance.tpsCameraMask;
-                    }
-                }
-                catch
-                {
-                }
+                Camera snapCam;
+                camGo = CreatePhotoCameraObject(baseCam, out snapCam);
                 snapCam.enabled = false;
                 snapCam.aspect = aspect;
                 snapCam.fieldOfView = fov;
@@ -207,9 +350,28 @@ namespace NpcSocial
                 string fileName = "snap_" + DateTime.UtcNow.ToString("yyyyMMdd_HHmmss") + "_" + (Environment.TickCount & 0xffff) + ".jpg";
                 string fullPath = Path.Combine(dir, fileName);
                 File.WriteAllBytes(fullPath, bytes);
-                relPath = "photos/" + fileName;
+                string relPath = "photos/" + fileName;
 
-                BuildScenePhotoMeta(out desc, out isNsfw);
+                bool playerInFrame, faceVisible;
+                float faceU, faceV, faceRadius;
+                EvaluatePlayerInFrame(snapCam, pos, out playerInFrame, out faceVisible, out faceU, out faceV, out faceRadius);
+
+                string desc;
+                bool isNsfw;
+                BuildScenePhotoMeta(playerInFrame, out desc, out isNsfw);
+
+                result = new PhotoCaptureResult
+                {
+                    RelPath = relPath,
+                    Desc = desc,
+                    IsNsfw = isNsfw,
+                    FinalAspect = aspect,
+                    PlayerInFrame = playerInFrame,
+                    FaceVisible = faceVisible,
+                    FaceU = faceU,
+                    FaceV = faceV,
+                    FaceRadius = faceRadius
+                };
                 return true;
             }
             catch (Exception e)
@@ -287,8 +449,72 @@ namespace NpcSocial
             }
         }
 
+        public static bool IsInPlayableScene()
+        {
+            try
+            {
+                if (PlayerData.stage != StageType.None) return true;
+            }
+            catch
+            {
+            }
+            try
+            {
+                if (PlayerController.Instance != null) return true;
+            }
+            catch
+            {
+            }
+            try
+            {
+                InGameManager igm = InGameManager.Instance;
+                if (igm != null && igm.InGameReferencer != null && igm.InGameReferencer.BaseCameraController != null) return true;
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        public static bool EnsureGameCameraReference()
+        {
+            try
+            {
+                if (PatchBaseCameraController.instance != null) return true;
+            }
+            catch
+            {
+            }
+            try
+            {
+                InGameManager igm = InGameManager.Instance;
+                if (igm != null && igm.InGameReferencer != null && igm.InGameReferencer.BaseCameraController != null)
+                {
+                    PatchBaseCameraController.instance = igm.InGameReferencer.BaseCameraController;
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+            try
+            {
+                BaseCameraController found = UnityEngine.Object.FindObjectOfType<BaseCameraController>();
+                if (found != null)
+                {
+                    PatchBaseCameraController.instance = found;
+                    return true;
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
         private static Camera ResolveActiveCamera()
         {
+            EnsureGameCameraReference();
             try
             {
                 if (PatchBaseCameraController.instance != null)
@@ -311,38 +537,301 @@ namespace NpcSocial
             }
         }
 
-        private static void BuildScenePhotoMeta(out string desc, out bool isNsfw)
+        private static void EvaluatePlayerInFrame(
+            Camera snapCam,
+            Vector3 camPos,
+            out bool playerInFrame,
+            out bool faceVisible,
+            out float faceU,
+            out float faceV,
+            out float faceRadius)
         {
-            string stage = StageNames.Display(PlayerData.stage.ToString());
-            string timeText = PlayerData.isdaytime ? "白天" : "夜晚";
-            bool exposed = false;
+            playerInFrame = false;
+            faceVisible = false;
+            faceU = 0.5f;
+            faceV = 0.72f;
+            faceRadius = 0.065f;
+            if (snapCam == null) return;
+
             try
             {
-                exposed = PlayerData.exposed != ExposedParts.None
-                    || PlayerData.isshowingoff
-                    || PlayerData.inopentoilet
-                    || PlayerData.isbukkake
-                    || PlayerData.isecstasy;
+                Vector3 playerPos = PlayerData.position;
+                try
+                {
+                    PlayerController pcPos = PlayerController.Instance;
+                    if (pcPos != null) playerPos = pcPos.transform.position;
+                }
+                catch
+                {
+                }
+                bool crouch = PlayerData.iscrouch;
+                float crouchMul = crouch ? 0.62f : 1.0f;
+                Vector3[] pts = new Vector3[]
+                {
+                    new Vector3(playerPos.x, playerPos.y + 0.45f * crouchMul, playerPos.z),
+                    new Vector3(playerPos.x, playerPos.y + 0.85f * crouchMul, playerPos.z),
+                    new Vector3(playerPos.x, playerPos.y + 1.25f * crouchMul, playerPos.z)
+                };
+
+                for (int i = 0; i < pts.Length; i++)
+                {
+                    Vector3 vp = snapCam.WorldToViewportPoint(pts[i]);
+                    if (vp.z <= 0.2f || vp.z >= 35f) continue;
+                    if (vp.x < 0.02f || vp.x > 0.98f || vp.y < 0.02f || vp.y > 0.98f) continue;
+                    if (IsCameraPointClear(camPos, pts[i], 0.45f))
+                    {
+                        playerInFrame = true;
+                        break;
+                    }
+                }
+
+                Vector3 headPt = new Vector3(playerPos.x, playerPos.y + (crouch ? 0.80f : 1.23f), playerPos.z);
+                try
+                {
+                    PlayerController pc = PlayerController.Instance;
+                    bool usedHeadBone = false;
+                    if (pc != null && pc.PlayerAvatarObjectReferencer != null && pc.PlayerAvatarObjectReferencer.Head != null)
+                    {
+                        Transform headTf = pc.PlayerAvatarObjectReferencer.Head;
+                        Vector3 hPos = headTf.position + headTf.up * 0.055f;
+                        if ((hPos - playerPos).sqrMagnitude < 4.84f && Math.Abs(hPos.y - playerPos.y) < 1.9f)
+                        {
+                            headPt = hPos;
+                            usedHeadBone = true;
+                        }
+                    }
+                    if (!usedHeadBone && pc != null && pc.FaceCameraTarget != null)
+                    {
+                        Vector3 fcPos = pc.FaceCameraTarget.position;
+                        if ((fcPos - playerPos).sqrMagnitude < 4.0f && Math.Abs(fcPos.y - playerPos.y) < 1.8f)
+                        {
+                            headPt = fcPos;
+                        }
+                    }
+                }
+                catch
+                {
+                }
+
+                if (!ExposureHelper.IsCameraFacingBackOfPlayer(camPos, playerPos))
+                {
+                    Vector3 vpHead = snapCam.WorldToViewportPoint(headPt);
+                    if (vpHead.z > 0.25f && vpHead.z < 18f
+                        && vpHead.x >= 0.03f && vpHead.x <= 0.97f
+                        && vpHead.y >= 0.03f && vpHead.y <= 0.97f
+                        && IsCameraPointClear(camPos, headPt, 0.45f))
+                    {
+                        faceVisible = true;
+                        faceU = vpHead.x;
+                        faceV = vpHead.y;
+                        Vector3 vpTop = snapCam.WorldToViewportPoint(headPt + snapCam.transform.up * 0.095f);
+                        float r = Math.Abs(vpTop.y - vpHead.y);
+                        if (r < 0.025f) r = 0.025f;
+                        if (r > 0.14f) r = 0.14f;
+                        faceRadius = r;
+                        Plugin.Log.LogInfo("NpcSocial: face projected dy=" + Math.Round(headPt.y - playerPos.y, 2) + " u=" + Math.Round(faceU, 3) + " v=" + Math.Round(faceV, 3) + " r=" + Math.Round(faceRadius, 3));
+                    }
+                }
             }
             catch
             {
-                exposed = false;
+            }
+        }
+
+        private static bool IsCameraPointClear(Vector3 camPos, Vector3 targetPt, float endMargin)
+        {
+            Vector3 diff = targetPt - camPos;
+            float dist = diff.magnitude;
+            if (dist < 0.6f) return true;
+            float rayLen = dist - endMargin;
+            if (rayLen <= 0.05f) return true;
+            Vector3 dir = diff / dist;
+            RaycastHit hit;
+            return !Physics.Raycast(camPos + dir * 0.15f, dir, out hit, rayLen, ~4, QueryTriggerInteraction.Ignore);
+        }
+
+        public static bool CreateFaceMosaicCopy(string sourceRelPath, float faceU, float faceV, float faceRadius, out string censoredRelPath, out string err)
+        {
+            censoredRelPath = "";
+            err = "";
+            if (string.IsNullOrWhiteSpace(sourceRelPath))
+            {
+                err = "原图路径无效";
+                return false;
+            }
+            string fullSrc = ResolveFullPath(sourceRelPath);
+            if (string.IsNullOrEmpty(fullSrc) || !File.Exists(fullSrc))
+            {
+                err = "原图文件不存在";
+                return false;
             }
 
-            isNsfw = exposed;
+            EnsureImageConversionMethods();
+            if (loadImageMethod == null || il2CppByteArrayType == null || encodeJpgMethod == null)
+            {
+                err = "图片处理接口不可用";
+                return false;
+            }
+
+            Texture2D tex = null;
+            try
+            {
+                byte[] srcBytes = File.ReadAllBytes(fullSrc);
+                if (srcBytes == null || srcBytes.Length == 0)
+                {
+                    err = "原图为空";
+                    return false;
+                }
+
+                tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                object ilBytes = Activator.CreateInstance(il2CppByteArrayType, new object[] { srcBytes });
+                object loaded = loadImageMethod.Invoke(null, new object[] { tex, ilBytes });
+                if (!(loaded is bool) || !(bool)loaded)
+                {
+                    err = "无法解码原图";
+                    return false;
+                }
+
+                int w = tex.width;
+                int h = tex.height;
+                if (w < 16 || h < 16)
+                {
+                    err = "图片尺寸过小";
+                    return false;
+                }
+
+                float cu = Math.Max(0.05f, Math.Min(0.95f, faceU > 0f ? faceU : 0.5f));
+                float cv = Math.Max(0.05f, Math.Min(0.95f, faceV > 0f ? faceV : 0.72f));
+                float cr = Math.Max(0.025f, Math.Min(0.15f, faceRadius > 0f ? faceRadius : 0.065f));
+
+                // Both WorldToViewportPoint and Texture2D.GetPixel/SetPixel use bottom-left origin (y=0 at bottom)
+                int cx = Mathf.RoundToInt(cu * w);
+                int cy = Mathf.RoundToInt(cv * h);
+                int halfW = Math.Max(10, Mathf.RoundToInt(cr * h * 0.95f));
+                int halfH = Math.Max(10, Mathf.RoundToInt(cr * h * 1.00f));
+                int x0 = Math.Max(0, cx - halfW);
+                int x1 = Math.Min(w - 1, cx + halfW);
+                int y0 = Math.Max(0, cy - halfH);
+                int y1 = Math.Min(h - 1, cy + halfH);
+
+                int rectW = Math.Max(1, x1 - x0 + 1);
+                int block = Math.Max(5, rectW / 7);
+
+                for (int by = y0; by <= y1; by += block)
+                {
+                    int byEnd = Math.Min(y1, by + block - 1);
+                    for (int bx = x0; bx <= x1; bx += block)
+                    {
+                        int bxEnd = Math.Min(x1, bx + block - 1);
+                        float rSum = 0f;
+                        float gSum = 0f;
+                        float bSum = 0f;
+                        int pxCount = 0;
+                        for (int py = by; py <= byEnd; py++)
+                        {
+                            for (int px = bx; px <= bxEnd; px++)
+                            {
+                                Color c = tex.GetPixel(px, py);
+                                rSum += c.r;
+                                gSum += c.g;
+                                bSum += c.b;
+                                pxCount++;
+                            }
+                        }
+                        if (pxCount > 0)
+                        {
+                            Color avg = new Color(rSum / pxCount, gSum / pxCount, bSum / pxCount, 1f);
+                            for (int py = by; py <= byEnd; py++)
+                            {
+                                for (int px = bx; px <= bxEnd; px++)
+                                {
+                                    tex.SetPixel(px, py, avg);
+                                }
+                            }
+                        }
+                    }
+                }
+                tex.Apply();
+
+                object encodedObj = encodeJpgMethod.Invoke(null, new object[] { tex, 88 });
+                ICollection<byte> col = encodedObj as ICollection<byte>;
+                if (col == null || col.Count == 0)
+                {
+                    err = "马赛克图片编码失败";
+                    return false;
+                }
+
+                byte[] outBytes = new byte[col.Count];
+                col.CopyTo(outBytes, 0);
+
+                string dir = PhotosDir;
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                string fileName = "mosaic_" + DateTime.UtcNow.ToString("yyyyMMdd_HHmmss") + "_" + (Environment.TickCount & 0xffff) + ".jpg";
+                string outFull = Path.Combine(dir, fileName);
+                File.WriteAllBytes(outFull, outBytes);
+                censoredRelPath = "photos/" + fileName;
+                return true;
+            }
+            catch (Exception e)
+            {
+                err = "打码失败：" + e.Message;
+                Plugin.Log.LogWarning("NpcSocial CreateFaceMosaicCopy error: " + e.Message);
+                return false;
+            }
+            finally
+            {
+                if (tex != null)
+                {
+                    try { UnityEngine.Object.Destroy(tex); } catch { }
+                }
+            }
+        }
+
+        private static void BuildScenePhotoMeta(bool playerInFrame, out string desc, out bool isNsfw)
+        {
+            bool isAtHome = false;
+            try
+            {
+                isAtHome = PlayerData.stage == StageType.Apart
+                    || (PlayerData.stage == StageType.None && PlayerController.Instance != null);
+            }
+            catch
+            {
+                isAtHome = false;
+            }
+
+            string stage = isAtHome ? "公寓" : StageNames.Display(PlayerData.stage.ToString());
+            string timeText = PlayerData.isdaytime ? "白天" : "夜晚";
+            ExposedParts eff = ExposureHelper.GetEffectiveExposedParts();
+            bool exposed = ExposureHelper.IsPlayerActuallyExposed();
+
+            isNsfw = playerInFrame && exposed;
 
             NpcContact companion = NpcPresenceManager.ActiveContact;
             bool withCompanion = companion != null && NpcPresenceManager.Phase != VisitPhase.None;
 
+            if (!playerInFrame)
+            {
+                desc = isAtHome
+                    ? (timeText + "在公寓房间里随手拍下的室内照片")
+                    : (timeText + "在" + stage + "拍下的环境风景照");
+                return;
+            }
+
             if (exposed)
             {
+                string partText = eff != ExposedParts.None ? eff.ToString() : "露出";
                 if (withCompanion)
                 {
-                    desc = timeText + "在" + stage + "和" + companion.Name + "待在一起时偷偷拍下的大尺度露出抓拍（" + PlayerData.exposed + "）";
+                    desc = timeText + "在" + stage + "和" + companion.Name + "待在一起时偷偷拍下的大尺度露出抓拍（" + partText + "）";
+                }
+                else if (isAtHome)
+                {
+                    desc = timeText + "在公寓家里偷偷拍下的私密露出自拍（" + partText + "）";
                 }
                 else
                 {
-                    desc = timeText + "在" + stage + "冒险拍下的大尺度露出抓拍（" + PlayerData.exposed + "）";
+                    desc = timeText + "在" + stage + "冒险拍下的大尺度露出抓拍（" + partText + "）";
                 }
             }
             else
@@ -351,9 +840,13 @@ namespace NpcSocial
                 {
                     desc = timeText + "在" + stage + "和" + companion.Name + "一起散步时拍下的留念";
                 }
+                else if (isAtHome)
+                {
+                    desc = timeText + "在公寓家里随手拍下的日常自拍";
+                }
                 else
                 {
-                    desc = timeText + "在" + stage + "随手拍下的现场照片";
+                    desc = timeText + "在" + stage + "随手拍下的自拍/现场照片";
                 }
             }
         }

@@ -10,7 +10,7 @@ using SFM_custom_mission_v2.UI;
 
 namespace NpcSocial
 {
-    [BepInPlugin("NpcSocial", "NpcSocial", "0.1.2")]
+    [BepInPlugin("NpcSocial", "NpcSocial", "0.1.3")]
     [BepInDependency("SFM_custom_mission_v2", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("PhotoMode", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BasePlugin
@@ -23,11 +23,13 @@ namespace NpcSocial
         internal static ConfigEntry<bool> BlockGameShortcuts;
         internal static ConfigEntry<bool> ShowRelationDebug;
         internal static ConfigEntry<bool> ShowNpcHud;
+        internal static ConfigEntry<bool> EnableShutterFlash;
         internal static ConfigEntry<bool> AutoEncounters;
         internal static ConfigEntry<bool> ProactiveDms;
         internal static ConfigEntry<bool> AutoAmbientFeed;
         internal static ConfigEntry<bool> EnableIntimateMode;
         internal static ConfigEntry<bool> EnableWitnessPosts;
+        internal static ConfigEntry<bool> WitnessAutoMosaicFace;
         internal static ConfigEntry<bool> AiEnabled;
         internal static ConfigEntry<string> AiApiUrl;
         internal static ConfigEntry<string> AiApiKey;
@@ -80,6 +82,12 @@ namespace NpcSocial
                 true,
                 "3D 场景中显示简洁 NPC 位置标记与顶部状态角标（靠近时自动隐藏避免遮挡画面）。");
 
+            EnableShutterFlash = base.Config.Bind<bool>(
+                "UI",
+                "EnableShutterFlash",
+                true,
+                "拍照确认瞬间显示白色快门闪光特效。");
+
             AutoEncounters = base.Config.Bind<bool>(
                 "Gameplay",
                 "AutoEncounters",
@@ -109,6 +117,12 @@ namespace NpcSocial
                 "EnableWitnessPosts",
                 true,
                 "在室外露出被路人发现时，有概率触发路人静默抓拍并发布目击帖到 Skyline。");
+
+            WitnessAutoMosaicFace = base.Config.Bind<bool>(
+                "Gameplay",
+                "WitnessAutoMosaicFace",
+                false,
+                "路人偷拍发布到 Skyline 时自动对主角面部打马赛克（开启后视为未露脸、不涨现实熟人怀疑度）。");
 
             AiEnabled = base.Config.Bind<bool>(
                 "AI",

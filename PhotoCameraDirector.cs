@@ -1,10 +1,12 @@
 using System;
 using System.Reflection;
 using ExposureUnnoticed2.Master.Stage;
+using ExposureUnnoticed2.Object3D.Player.Scripts;
 using ExposureUnnoticed2.ObjectUI.InGame.MessagePanel;
 using SFM_custom_mission_v2;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace NpcSocial
 {
@@ -27,13 +29,20 @@ namespace NpcSocial
         private static FieldInfo rotField;
         private static FieldInfo fovField;
         private static FieldInfo aspectField;
+        private static FieldInfo heldBonesField;
         private static MethodInfo beginMethod3;
 
         private static bool capturing;
+        private static bool capturingFrozen;
         private static bool keyPending;
         private static float keyDownAt;
         private static CameraReturnMode returnMode = CameraReturnMode.None;
         private static string returnTarget = "";
+
+        private static GameObject flashRoot;
+        private static Image flashImg;
+        private static float flashTimer;
+        private const float FlashDuration = 0.24f;
 
         public static bool IsCapturing
         {
@@ -67,6 +76,7 @@ namespace NpcSocial
                 rotField = pmType.GetField("ResultRot", instFlags);
                 fovField = pmType.GetField("ResultFov", instFlags);
                 aspectField = pmType.GetField("ResultAspect", instFlags);
+                heldBonesField = pmType.GetField("heldBones", instFlags);
                 beginMethod3 = pmType.GetMethod("Begin", instFlags, null, new Type[] { typeof(Vector3), typeof(float), typeof(bool) }, null);
             }
             catch (Exception e)
@@ -90,6 +100,39 @@ namespace NpcSocial
             return null;
         }
 
+        private static void TryDisablePlayerLookAt()
+        {
+            try
+            {
+                PlayerController pc = PlayerController.Instance;
+                if (pc != null && pc.Pca != null && pc.Pca.LookAtController != null)
+                {
+                    pc.Pca.LookAtController.DisableAll();
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static void TryClearPhotoModeHeldBones(object inst)
+        {
+            try
+            {
+                if (inst == null || heldBonesField == null) return;
+                object listObj = heldBonesField.GetValue(inst);
+                if (listObj == null) return;
+                MethodInfo clearM = listObj.GetType().GetMethod("Clear");
+                if (clearM != null)
+                {
+                    clearM.Invoke(listObj, null);
+                }
+            }
+            catch
+            {
+            }
+        }
+
         public static bool IsPhotoModeAvailable()
         {
             return GetInstance() != null && beginMethod3 != null && stateField != null;
@@ -98,7 +141,7 @@ namespace NpcSocial
         public static bool StartCamera(bool freeze, CameraReturnMode mode, string target, out string err)
         {
             err = "";
-            if (PlayerData.stage == StageType.None || PlayerData.gameover)
+            if (!PhotoService.IsInPlayableScene() || PlayerData.gameover)
             {
                 err = "请先进入游戏场景后再使用拍照";
                 return false;
@@ -108,6 +151,8 @@ namespace NpcSocial
                 err = "正在拍照模式中";
                 return false;
             }
+
+            PhotoService.EnsureGameCameraReference();
 
             object inst = GetInstance();
             if (inst != null && beginMethod3 != null && stateField != null)
@@ -121,7 +166,17 @@ namespace NpcSocial
 
                 if (SocialOverlay.IsOpen) SocialOverlay.Close();
 
-                Vector3 focus = PlayerData.position + new Vector3(0f, 1.15f, 0f);
+                Vector3 basePos = PlayerData.position;
+                try
+                {
+                    PlayerController pc = PlayerController.Instance;
+                    if (pc != null) basePos = pc.transform.position;
+                }
+                catch
+                {
+                }
+                Vector3 focus = basePos + new Vector3(0f, 1.10f, 0f);
+                TryDisablePlayerLookAt();
                 bool started = false;
                 try
                 {
@@ -137,6 +192,12 @@ namespace NpcSocial
                 if (started)
                 {
                     capturing = true;
+                    capturingFrozen = freeze;
+                    if (!freeze)
+                    {
+                        TryClearPhotoModeHeldBones(inst);
+                    }
+                    TryDisablePlayerLookAt();
                     returnMode = mode;
                     returnTarget = target ?? "";
                     Notify(freeze ? "进入相册拍照（时停）· 确认后自动存入相册并 AI 识图" : "进入相册拍照 · 确认后自动存入相册并 AI 识图");
@@ -145,15 +206,16 @@ namespace NpcSocial
             }
 
             // Fallback cleanly to instant capture if PhotoMode plugin is unavailable
-            string relPath, meta, snapErr;
-            bool isNsfw;
-            if (!PhotoService.CaptureSnapshot(out relPath, out meta, out isNsfw, out snapErr))
+            PhotoCaptureResult capRes;
+            string snapErr;
+            if (!PhotoService.CaptureSnapshotEx(out capRes, out snapErr) || capRes == null)
             {
                 err = snapErr;
                 return false;
             }
 
-            SocialPhoto photo = BuildPhotoRecord(relPath, meta, isNsfw, 16f / 9f);
+            TriggerShutterFlash();
+            SocialPhoto photo = BuildPhotoRecord(capRes);
             SocialStore.AddPhoto(photo);
             NpcPresenceManager.NotifyPhotoTakenForDare(photo);
             ChatService.AnalyzeAlbumPhotoAsync(photo, delegate { SocialOverlay.RefreshIfOpen(); });
@@ -163,9 +225,11 @@ namespace NpcSocial
 
         public static void Tick(float dt)
         {
-            if (PlayerData.stage == StageType.None || PlayerData.gameover)
+            TickShutterFlash(dt);
+            if (!PhotoService.IsInPlayableScene() || PlayerData.gameover)
             {
                 capturing = false;
+                capturingFrozen = false;
                 keyPending = false;
                 return;
             }
@@ -176,6 +240,7 @@ namespace NpcSocial
                 if (inst == null || stateField == null)
                 {
                     capturing = false;
+                    capturingFrozen = false;
                     return;
                 }
 
@@ -184,18 +249,19 @@ namespace NpcSocial
                 {
                     stateField.SetValue(inst, "idle");
                     capturing = false;
+                    capturingFrozen = false;
 
                     Vector3 pos = posField != null ? (Vector3)posField.GetValue(inst) : PlayerData.position;
                     Quaternion rot = rotField != null ? (Quaternion)rotField.GetValue(inst) : Quaternion.identity;
                     float fov = fovField != null ? (float)fovField.GetValue(inst) : 60f;
                     float aspect = aspectField != null ? (float)aspectField.GetValue(inst) : (16f / 9f);
 
-                    string relPath, meta, err;
-                    bool isNsfw;
-                    float finalAspect;
-                    if (PhotoService.CaptureFromPose(pos, rot, fov, aspect, out relPath, out meta, out isNsfw, out finalAspect, out err))
+                    PhotoCaptureResult capRes;
+                    string err;
+                    if (PhotoService.CaptureFromPoseEx(pos, rot, fov, aspect, out capRes, out err) && capRes != null)
                     {
-                        SocialPhoto photo = BuildPhotoRecord(relPath, meta, isNsfw, finalAspect);
+                        TriggerShutterFlash();
+                        SocialPhoto photo = BuildPhotoRecord(capRes);
                         SocialStore.AddPhoto(photo);
                         NpcPresenceManager.NotifyPhotoTakenForDare(photo);
                         Notify("照片已存入相册，正在 AI 识图...");
@@ -210,10 +276,15 @@ namespace NpcSocial
                     returnMode = CameraReturnMode.None;
                     returnTarget = "";
                 }
-                else if (st != "active")
+                else if (st == "active")
+                {
+                    TryDisablePlayerLookAt();
+                }
+                else
                 {
                     stateField.SetValue(inst, "idle");
                     capturing = false;
+                    capturingFrozen = false;
                     ReopenOnCancelIfNeeded();
                     returnMode = CameraReturnMode.None;
                     returnTarget = "";
@@ -264,11 +335,11 @@ namespace NpcSocial
             }
         }
 
-        private static SocialPhoto BuildPhotoRecord(string relPath, string meta, bool isNsfw, float aspect)
+        private static SocialPhoto BuildPhotoRecord(PhotoCaptureResult capRes)
         {
             string compId = "";
             string compName = "";
-            string cleanMeta = meta ?? "";
+            string cleanMeta = capRes.Desc ?? "";
             try
             {
                 if (NpcPresenceManager.IsActive && NpcPresenceManager.ActiveContact != null && NpcPresenceManager.DistanceSqToPlayer() < 144f)
@@ -285,22 +356,89 @@ namespace NpcSocial
             {
             }
 
+            string stageDisp;
+            try
+            {
+                stageDisp = (PlayerData.stage == StageType.None && PlayerController.Instance != null)
+                    ? "公寓"
+                    : StageNames.Display(PlayerData.stage.ToString());
+            }
+            catch
+            {
+                stageDisp = "公寓";
+            }
+
             return new SocialPhoto
             {
                 Id = "photo_" + Guid.NewGuid().ToString("N").Substring(0, 8),
-                ImagePath = relPath,
-                StageDisplay = StageNames.Display(PlayerData.stage.ToString()),
+                ImagePath = capRes.RelPath,
+                StageDisplay = stageDisp,
                 Daytime = PlayerData.isdaytime,
-                IsNsfw = isNsfw,
-                Aspect = aspect,
+                IsNsfw = capRes.IsNsfw,
+                Aspect = capRes.FinalAspect,
                 Unix = SocialStore.NowUnix(),
                 SceneMeta = cleanMeta,
                 AiDescription = "",
                 AiAnalyzed = false,
                 AiStatus = ChatService.IsVisionEnabled() ? "AI 识图中..." : "未开启识图",
                 CompanionId = compId,
-                CompanionName = compName
+                CompanionName = compName,
+                PlayerInFrame = capRes.PlayerInFrame,
+                FaceVisible = capRes.FaceVisible,
+                FaceU = capRes.FaceU,
+                FaceV = capRes.FaceV,
+                FaceRadius = capRes.FaceRadius
             };
+        }
+
+        private static void TriggerShutterFlash()
+        {
+            if (Plugin.EnableShutterFlash != null && !Plugin.EnableShutterFlash.Value) return;
+            try
+            {
+                if (flashRoot == null)
+                {
+                    flashRoot = new GameObject("NpcSocialShutterFlash");
+                    UnityEngine.Object.DontDestroyOnLoad(flashRoot);
+
+                    Canvas canvas = flashRoot.AddComponent<Canvas>();
+                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                    canvas.sortingOrder = 5900;
+
+                    GameObject imgGo = new GameObject("FlashPanel");
+                    RectTransform rt = imgGo.AddComponent<RectTransform>();
+                    rt.SetParent(flashRoot.transform, false);
+                    rt.anchorMin = Vector2.zero;
+                    rt.anchorMax = Vector2.one;
+                    rt.offsetMin = Vector2.zero;
+                    rt.offsetMax = Vector2.zero;
+
+                    flashImg = imgGo.AddComponent<Image>();
+                    flashImg.color = new Color(1f, 1f, 1f, 0.85f);
+                    flashImg.raycastTarget = false;
+                }
+                if (flashImg != null)
+                {
+                    flashImg.color = new Color(1f, 1f, 1f, 0.85f);
+                }
+                flashTimer = FlashDuration;
+                flashRoot.SetActive(true);
+            }
+            catch
+            {
+            }
+        }
+
+        private static void TickShutterFlash(float dt)
+        {
+            if (flashTimer <= 0f || flashRoot == null || flashImg == null) return;
+            flashTimer = Math.Max(0f, flashTimer - dt);
+            float t = flashTimer / FlashDuration;
+            flashImg.color = new Color(1f, 1f, 1f, 0.85f * t * t);
+            if (flashTimer <= 0f)
+            {
+                flashRoot.SetActive(false);
+            }
         }
 
         private static void ApplyReturnAction(CameraReturnMode mode, string target, SocialPhoto photo)

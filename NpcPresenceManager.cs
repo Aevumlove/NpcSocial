@@ -51,6 +51,7 @@ namespace NpcSocial
 
         private static Vector3 lastWalkSamplePos;
         private static float lookoutAlertCooldown;
+        private static int lastLookoutTier = -1;
         private static float dateWalkAccum;
         private static float dateSpotCooldown;
         private static string lastDateSpotStage = "";
@@ -365,12 +366,14 @@ namespace NpcSocial
             spawnPos = spawn;
             Phase = VisitPhase.Walking;
             phaseElapsed = 0f;
+            lastLookoutTier = -1;
             stuckCheckTimer = 0f;
             lastDistSq = sdx * sdx + sdz * sdz;
             stuckCount = 0;
             chattedInPerson = false;
             lastWalkSamplePos = pNow;
             lookoutAlertCooldown = 0f;
+            lastLookoutTier = -1;
             dateWalkAccum = 0f;
             dateSpotCooldown = 25f;
             lastDateSpotStage = PlayerData.stage.ToString();
@@ -809,7 +812,7 @@ namespace NpcSocial
             try
             {
                 bool watched = PlayerData.iswatched;
-                bool exposed = PlayerData.exposed != ExposedParts.None || PlayerData.isshowingoff;
+                bool exposed = ExposureHelper.IsPlayerActuallyExposed();
 
                 Vector3 playerPos = PlayerData.position;
                 GameObject selfGo = (activeNpc != null && activeNpc.npc != null) ? activeNpc.npc.GameObject : null;
@@ -847,33 +850,38 @@ namespace NpcSocial
                     }
                 }
 
-                if (watched || anyOtherWatching || bestOtherD2 < 49f)
+                int tier = (watched || anyOtherWatching || bestOtherD2 < 49f) ? 2 : (bestOtherD2 < 196f ? 1 : 0);
+                bool tierEscalated = tier > lastLookoutTier;
+                bool recoveredToSafe = tier == 0 && lastLookoutTier >= 1;
+
+                if (tier == 2)
                 {
                     LookoutStatusText = (watched || anyOtherWatching) ? "有人看过来！" : "有人靠近！";
-                    if (lookoutAlertCooldown <= 0f)
+                    if (tierEscalated || (lookoutAlertCooldown <= 0f && (exposed || watched || anyOtherWatching)))
                     {
-                        lookoutAlertCooldown = 12f;
+                        lookoutAlertCooldown = 14f;
                         Notify("【望风警告】" + ActiveContact.Name + "：嘘！有人朝这边过来了，快整理好！");
                     }
                 }
-                else if (bestOtherD2 < 196f)
+                else if (tier == 1)
                 {
                     LookoutStatusText = "附近有路人";
-                    if (lookoutAlertCooldown <= 0f)
+                    if ((tierEscalated && (exposed || bestOtherD2 < 121f)) || (lookoutAlertCooldown <= 0f && exposed))
                     {
-                        lookoutAlertCooldown = 18f;
+                        lookoutAlertCooldown = 20f;
                         Notify("【望风提醒】" + ActiveContact.Name + "：附近有路人经过，先稳住别乱动。");
                     }
                 }
                 else
                 {
                     LookoutStatusText = "四周安全";
-                    if (exposed && lookoutAlertCooldown <= 0f)
+                    if (recoveredToSafe && exposed)
                     {
-                        lookoutAlertCooldown = 28f;
-                        Notify("【望风】" + ActiveContact.Name + "：这边视线还算安全，我帮你盯着路口呢。");
+                        lookoutAlertCooldown = 15f;
+                        Notify("【望风】" + ActiveContact.Name + "：这边视线暂时安全了，我继续帮你盯着路口。");
                     }
                 }
+                lastLookoutTier = tier;
             }
             catch
             {
@@ -910,12 +918,7 @@ namespace NpcSocial
 
             if (ActiveDareType == "expose_hold")
             {
-                bool exposed = false;
-                try
-                {
-                    exposed = PlayerData.exposed != ExposedParts.None || PlayerData.isshowingoff;
-                }
-                catch { }
+                bool exposed = ExposureHelper.IsPlayerActuallyExposed();
                 if (d2 < 144f && exposed)
                 {
                     DareProgress += dt;
@@ -976,18 +979,16 @@ namespace NpcSocial
 
             try
             {
-                bool exposedNow = PlayerData.exposed != ExposedParts.None
-                    || PlayerData.isshowingoff
-                    || PlayerData.isbukkake
-                    || PlayerData.isecstasy;
-                if (!exposedNow) return;
+                if (!ExposureHelper.IsPlayerActuallyExposed()) return;
 
+                ExposedParts eff = ExposureHelper.GetEffectiveExposedParts();
+                string partStr = eff != ExposedParts.None ? eff.ToString() : "露出";
                 caughtExposedCooldown = 90f;
                 string stageDisplay = StageNames.Display(PlayerData.stage.ToString());
                 ChatService.TriggerCaughtExposedEvent(
                     ActiveContact,
                     stageDisplay,
-                    PlayerData.exposed.ToString(),
+                    partStr,
                     SocialOverlay.RefreshIfOpen);
             }
             catch
@@ -1284,6 +1285,7 @@ namespace NpcSocial
                 Phase = VisitPhase.Lookout;
                 phaseElapsed = 0f;
                 lookoutAlertCooldown = 0f;
+                lastLookoutTier = -1;
                 LookoutStatusText = "四周安全";
                 TrySetPhone(false);
                 activeNpc.SetStopped(true);
@@ -1522,6 +1524,7 @@ namespace NpcSocial
             ActiveContact = null;
             Phase = VisitPhase.None;
             phaseElapsed = 0f;
+            lastLookoutTier = -1;
             stuckCheckTimer = 0f;
             stuckCount = 0;
             chattedInPerson = false;

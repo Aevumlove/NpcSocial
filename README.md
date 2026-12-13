@@ -1,6 +1,6 @@
 **English** | [简体中文](README_zh.md)
 
-# NpcSocial (`v0.1.2`)
+# NpcSocial (`v0.1.3`)
 
 An in-game **dual-identity AI social platform + 3D physical NPC interaction** mod for *Secret Flasher Manaka* (`BepInEx 6 IL2CPP`).
 
@@ -14,9 +14,9 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
 
 - **Dual-Identity Social System (`Message` / `Skyline`)**:
   - **Real-Life Side (`Message`)**: Private DMs and group chats with real-life acquaintances (`藤原凛`, `白石彩`, etc.), tracking Affection, Trust, Desire, and **Suspicion**. Rising suspicion triggers confrontation crisis cards (`Deny` / `Deflect` / `Confess`) whose dialogue adapts dynamically depending on whether you actually have notoriety on Skyline.
-  - **Secret Online Side (`Skyline`)**: Anonymous account `M-chan` (initial partner `Ren`), supporting posts, photo attachments, comments, likes, search, user blocking, and exposure risk tied back to real life.
-- **Mixed-Gender AI Background Community & Lazy Promotion**: Background NPCs periodically publish posts and interact; open any background user's profile and chat directly to promote them into a persistent contact whom you can invite into the 3D scene.
-- **3D Free Camera (`P` key) + Local Album + AI Vision**: Tap `P` for live-time snapshots or hold `P` for time-stop framing. Photos are saved locally, analyzed by an optional Vision model, and understood by NPCs when sent in DMs or posts.
+  - **Secret Online Side (`Skyline`)**: Anonymous account `M-chan` (initial partner `Ren`), supporting posts, photo attachments, a live Top-5 trending topic board, comments, likes, search, user blocking, and exposure risk tied back to real life.
+- **Mixed-Gender AI Background Community & Lazy Promotion**: Background NPCs periodically publish lifelike posts and interact; open any background user's profile and chat directly to promote them into a persistent contact whom you can invite into the 3D scene.
+- **3D Free Camera (`P` key) + Local Album + Face Mosaic + AI Vision**: Tap `P` for live-time snapshots or hold `P` for time-stop framing (works in Apartment scenes too, with optional shutter flash). Photos are saved locally, support one-click face mosaic / revert, manual AI description editing, `[18+]` toggling, and are recognized by NPCs when shared in DMs or posts.
 - **Passerby Witness Candid Photos**: Exposing in public while uncovered by a closed coat/hoodie and spotted by a real nearby passerby with unobstructed eye-to-player `Physics.Raycast` line-of-sight can trigger a silent passerby snapshot posted onto Skyline.
 - **3D Physical NPC Interactions**: Invite contacts into public stages to walk over, chat face-to-face, hang out together (with **cross-stage following** and date spot reactions), take co-photos, ask them to **keep lookout** (excluding the companion NPC when scanning nearby passersby), take on **3 live dares**, and optionally enable `EnableIntimateMode` at high relationship tiers.
 - **Shortcut & Undress Guard While Typing**: Suppresses vanilla menus, `PhotoMode` (`B`), `CMv2` hotkeys, and clothes open/close/drop actions (`PlayerClothesAction` / `PlayerClothes` / `CosplayAsCoat`) while the overlay is open so typing never accidentally strips your character.
@@ -24,7 +24,15 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
 
 ---
 
-## Changelog (`v0.1.2`)
+## Changelog (`v0.1.3`)
+
+- **Fixed close button (`×`) camera/cursor lock**: Tracked whether opening the overlay closed the vanilla in-game menu and forced cursor re-lock/hide on close.
+- **Fixed closed-coat / short-skirt exposure false positives**: Filtered out `SFM_custom_mission_v2`'s permanent standing `HipCrouch` flag and closed coat/hoodie coverings across lookout alerts and companion suspicion checks; lookout alerts now notify only on risk escalation or genuine recovery.
+- **Fixed hair/face misalignment in photos & enabled Apartment photography**: Paused `LookAtController` during photo framing, cleared `PhotoModeBehaviour.heldBones` when unpaused so `DynamicBone` hair stays synced with the head, cloned the main game camera with unified `cullingMask = 205520855`, and unlocked `Apart` scene photography.
+- **Upgraded photo, face mosaic & privacy flow**: Fixed empty scenery shots being flagged NSFW, added white shutter flash (`EnableShutterFlash`), added head-bone-projected face mosaic in album/composer/witness shots (`WitnessAutoMosaicFace`), added witness back-shot detection, added manual AI description editor & `[18+]` toggle, and improved player self-recognition in Vision/DM prompts.
+- **Skyline trending board & lifelike NPC posts**: Added Top-5 trending topic board with tag filtering and heat boost, streamlined AI ambient feed prompts (fixing `TaskCanceledException` timeouts) with casual colloquial fallback posts, aligned author header spacing, and improved AI failure diagnostics & group-chat replies.
+
+### Previous (`v0.1.2`)
 
 - **Fixed false-positive witness candid shots (`BaseDetection` bug & closed coats)**: Stopped misusing `PlayerData.BaseDetection >= 0.42` (nudity level) as NPC detection; closed coats/hoodies now suppress witness triggers, and a candid photo now requires an actual noticing non-companion NPC plus clear eye-to-player `Physics.Raycast` line of sight.
 - **Fixed false-positive lookout alerts**: Lookout mode now checks actual other NPC sight/strangeness state instead of `PlayerData.BaseDetection`.

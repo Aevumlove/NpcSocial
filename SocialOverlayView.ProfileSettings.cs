@@ -94,7 +94,7 @@ namespace NpcSocial
             UiKit.Anchor(av, new Vector2(0.03f, 0.5f), new Vector2(0.03f, 0.5f), new Vector2(0f, -28f), new Vector2(56f, 28f));
 
             TextMeshProUGUI pName = UiKit.Text(profileCard.transform, isOnline ? "M-chan" : "真菜香", 21f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(pName.gameObject, new Vector2(0.14f, 0.54f), new Vector2(0.74f, 0.90f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(pName.gameObject, new Vector2(0.03f, 0.54f), new Vector2(0.74f, 0.90f), new Vector2(66f, 0f), Vector2.zero);
 
             Button editBtn = UiKit.BorderButton(profileCard.transform, editingProfile ? "收起编辑" : "编辑资料", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
@@ -129,7 +129,7 @@ namespace NpcSocial
                 ? savedBio
                 : (isOnline ? "深夜散步与随拍 · 匿名账号" : "樱台公寓普通住户 · 日常记录");
             TextMeshProUGUI pBio = UiKit.Text(profileCard.transform, UiKit.Escape(pDesc), 14f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(pBio.gameObject, new Vector2(0.14f, 0.12f), new Vector2(0.96f, 0.54f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(pBio.gameObject, new Vector2(0.03f, 0.12f), new Vector2(0.96f, 0.54f), new Vector2(66f, 0f), Vector2.zero);
 
             if (editingProfile)
             {
@@ -258,11 +258,13 @@ namespace NpcSocial
                 editAiEnabled = Plugin.AiEnabled != null && Plugin.AiEnabled.Value;
                 editShowRelDebug = Plugin.ShowRelationDebug != null && Plugin.ShowRelationDebug.Value;
                 editShowNpcHud = Plugin.ShowNpcHud == null || Plugin.ShowNpcHud.Value;
+                editEnableShutterFlash = Plugin.EnableShutterFlash == null || Plugin.EnableShutterFlash.Value;
                 editAutoEncounters = Plugin.AutoEncounters != null && Plugin.AutoEncounters.Value;
                 editProactiveDms = Plugin.ProactiveDms != null && Plugin.ProactiveDms.Value;
                 editAutoAmbientFeed = Plugin.AutoAmbientFeed != null && Plugin.AutoAmbientFeed.Value;
                 editEnableIntimateMode = Plugin.EnableIntimateMode != null && Plugin.EnableIntimateMode.Value;
                 editEnableWitnessPosts = Plugin.EnableWitnessPosts != null && Plugin.EnableWitnessPosts.Value;
+                editWitnessAutoMosaic = Plugin.WitnessAutoMosaicFace != null && Plugin.WitnessAutoMosaicFace.Value;
                 editApiUrl = Plugin.AiApiUrl != null ? (Plugin.AiApiUrl.Value ?? "") : "";
                 editApiKey = Plugin.AiApiKey != null ? (Plugin.AiApiKey.Value ?? "") : "";
                 editModel = Plugin.AiModel != null ? (Plugin.AiModel.Value ?? "") : "";
@@ -536,6 +538,14 @@ namespace NpcSocial
             });
             UiKit.Stretch(npcHudToggle.gameObject, 0f, 0f, 0f, 0f);
 
+            GameObject rowFlash = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
+            Button flashToggle = UiKit.ToggleButton(rowFlash.transform, "拍照确认时显示快门白色闪光特效", editEnableShutterFlash, delegate
+            {
+                editEnableShutterFlash = !editEnableShutterFlash;
+                RefreshAll();
+            });
+            UiKit.Stretch(flashToggle.gameObject, 0f, 0f, 0f, 0f);
+
             AddSectionTitle(content, "游戏内互动与偶遇开关");
 
             GameObject rowEnc = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
@@ -577,6 +587,14 @@ namespace NpcSocial
                 RefreshAll();
             });
             UiKit.Stretch(witnessToggle.gameObject, 0f, 0f, 0f, 0f);
+
+            GameObject rowWitnessMosaic = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
+            Button witnessMosaicToggle = UiKit.ToggleButton(rowWitnessMosaic.transform, "路人偷拍发帖时自动给主角面部打马赛克（视为未露脸）", editWitnessAutoMosaic, delegate
+            {
+                editWitnessAutoMosaic = !editWitnessAutoMosaic;
+                RefreshAll();
+            });
+            UiKit.Stretch(witnessMosaicToggle.gameObject, 0f, 0f, 0f, 0f);
 
             // Row 9: Save & Test buttons
             GameObject rowActions = UiKit.Row(content, 48f, new Color(0f, 0f, 0f, 0f), null);
@@ -759,11 +777,13 @@ namespace NpcSocial
             if (Plugin.AiEnabled != null) Plugin.AiEnabled.Value = editAiEnabled;
             if (Plugin.ShowRelationDebug != null) Plugin.ShowRelationDebug.Value = editShowRelDebug;
             if (Plugin.ShowNpcHud != null) Plugin.ShowNpcHud.Value = editShowNpcHud;
+            if (Plugin.EnableShutterFlash != null) Plugin.EnableShutterFlash.Value = editEnableShutterFlash;
             if (Plugin.AutoEncounters != null) Plugin.AutoEncounters.Value = editAutoEncounters;
             if (Plugin.ProactiveDms != null) Plugin.ProactiveDms.Value = editProactiveDms;
             if (Plugin.AutoAmbientFeed != null) Plugin.AutoAmbientFeed.Value = editAutoAmbientFeed;
             if (Plugin.EnableIntimateMode != null) Plugin.EnableIntimateMode.Value = editEnableIntimateMode;
             if (Plugin.EnableWitnessPosts != null) Plugin.EnableWitnessPosts.Value = editEnableWitnessPosts;
+            if (Plugin.WitnessAutoMosaicFace != null) Plugin.WitnessAutoMosaicFace.Value = editWitnessAutoMosaic;
             if (Plugin.AiApiUrl != null) Plugin.AiApiUrl.Value = (editApiUrl ?? "").Trim();
             if (Plugin.AiApiKey != null) Plugin.AiApiKey.Value = (editApiKey ?? "").Trim();
             if (Plugin.AiModel != null) Plugin.AiModel.Value = (editModel ?? "").Trim();

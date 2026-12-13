@@ -404,7 +404,8 @@ namespace NpcSocial
                     AuthorName = "小夜猫Mika",
                     AuthorTag = "Skyline · 深夜散步",
                     StageDisplay = "街道",
-                    Caption = "趁着街上没人偷偷出来走了一段，风吹过来那一刻心跳好快…有人也喜欢这种感觉吗？ #深夜散步 #同城夜聊",
+                    StatusTag = "",
+                    Caption = "趁着街上没人偷偷出来走了一段，风吹得腿好凉但心跳超快……有人也半夜溜达吗",
                     Unix = now - 620.0,
                     Likes = 14,
                     LikedByMe = false,
@@ -412,10 +413,10 @@ namespace NpcSocial
                     Visibility = "public",
                     LocalVisible = false,
                     Views = 68,
-                    Tags = new List<string> { "深夜散步", "同城夜聊" },
+                    Tags = new List<string>(),
                     Comments = new List<SocialPostComment>
                     {
-                        new SocialPostComment { AuthorName = "夜班小高", Text = "这个点出来小心点，风其实挺大的。", Unix = now - 540.0, FromMe = false }
+                        new SocialPostComment { AuthorName = "夜班小高", Text = "这个点外面风贼大，小心别撞上巡逻。", Unix = now - 540.0, FromMe = false }
                     }
                 },
                 new SocialPost
@@ -426,7 +427,8 @@ namespace NpcSocial
                     AuthorName = "Sora_拍夜景",
                     AuthorTag = "Skyline · 街头摄影",
                     StageDisplay = "站前广场",
-                    Caption = "刚拍完站前最后几盏橱窗灯，今晚的光线特别适合拍带点故事感的剪影随拍。 #站前广场 #夜景随拍",
+                    StatusTag = "",
+                    Caption = "蹲站前拍夜景拍到相机没电，最后两张全糊了笑死 #夜景随拍",
                     Unix = now - 1280.0,
                     Likes = 19,
                     LikedByMe = false,
@@ -434,7 +436,7 @@ namespace NpcSocial
                     Visibility = "public",
                     LocalVisible = false,
                     Views = 94,
-                    Tags = new List<string> { "站前广场", "夜景随拍" },
+                    Tags = new List<string> { "夜景随拍" },
                     Comments = new List<SocialPostComment>()
                 },
                 new SocialPost
@@ -445,7 +447,8 @@ namespace NpcSocial
                     AuthorName = "雾岛凛音",
                     AuthorTag = "Skyline · 大胆同好",
                     StageDisplay = "地下通道",
-                    Caption = "地下通道十一点之后完全空了，把外套拉开一点走了几十米，差点听见脚步声吓一跳。 #地下通道 #心跳瞬间",
+                    StatusTag = "",
+                    Caption = "地下通道十一点后一个人影都没，拉开外套走了几十米结果对面拐角突然响起脚步声差点吓死 #心跳瞬间",
                     Unix = now - 2100.0,
                     Likes = 27,
                     LikedByMe = false,
@@ -453,10 +456,10 @@ namespace NpcSocial
                     Visibility = "public",
                     LocalVisible = false,
                     Views = 132,
-                    Tags = new List<string> { "地下通道", "心跳瞬间" },
+                    Tags = new List<string> { "心跳瞬间" },
                     Comments = new List<SocialPostComment>
                     {
-                        new SocialPostComment { AuthorName = "Kuro", Text = "胆子不小，这会儿那边监控死角挺多的。", Unix = now - 1850.0, FromMe = false }
+                        new SocialPostComment { AuthorName = "Kuro", Text = "真敢啊，那边拐角回声贼明显。", Unix = now - 1850.0, FromMe = false }
                     }
                 },
                 new SocialPost
@@ -467,7 +470,8 @@ namespace NpcSocial
                     AuthorName = "阿哲_Z",
                     AuthorTag = "Skyline · 深夜酒馆",
                     StageDisplay = "购物中心",
-                    Caption = "从购物中心后巷穿过去吹吹风，这时间大家都睡了还是在偷偷刷 Skyline？ #同城夜聊 #夜景随拍",
+                    StatusTag = "",
+                    Caption = "刚从后巷吹风回来，这时间全城人都睡死了还是在暗中刷 Skyline？",
                     Unix = now - 3100.0,
                     Likes = 11,
                     LikedByMe = false,
@@ -475,7 +479,7 @@ namespace NpcSocial
                     Visibility = "public",
                     LocalVisible = false,
                     Views = 57,
-                    Tags = new List<string> { "同城夜聊", "夜景随拍" },
+                    Tags = new List<string>(),
                     Comments = new List<SocialPostComment>()
                 },
                 new SocialPost
@@ -486,7 +490,8 @@ namespace NpcSocial
                     AuthorName = "302室佐藤",
                     AuthorTag = "现实 · 樱台公寓住户",
                     StageDisplay = "住宅区",
-                    Caption = "今天樱台这边垃圾站换了新分类牌，大家下楼扔垃圾时顺便留意一下呀~ #樱台日常",
+                    StatusTag = "",
+                    Caption = "楼下垃圾站换了新分类牌，今天差点扔错塑料瓶被大爷瞪了一眼 #樱台日常",
                     Unix = now - 1900.0,
                     Likes = 5,
                     LikedByMe = false,
@@ -565,7 +570,8 @@ namespace NpcSocial
                 AuthorName = "藤原凛",
                 AuthorTag = "现实 · 樱台公寓邻居",
                 StageDisplay = "便利店",
-                Caption = "路过樱台附近的便利店，晚风好舒服。今晚要不要顺便买点热饮再回公寓？ #樱台日常 #便利店",
+                StatusTag = "",
+                Caption = "路过樱台便利店想买热饮结果只剩常温矿泉水，晚风吹得人直发抖…… #樱台日常",
                 Unix = now - 420.0,
                 Likes = 3,
                 LikedByMe = false,
@@ -592,7 +598,8 @@ namespace NpcSocial
                 AuthorName = "Ren",
                 AuthorTag = "网友 · 同城夜聊",
                 StageDisplay = "站前广场",
-                Caption = "夜里出来在站前广场散步，霓虹灯下人意外地少。同城有人也在外面吹风吗？",
+                StatusTag = "",
+                Caption = "十一点多了站前广场居然一个人没有，风吹得挺舒服，同城还有没睡的吗",
                 Unix = now - 240.0,
                 Likes = 5,
                 LikedByMe = false,
@@ -600,6 +607,7 @@ namespace NpcSocial
                 Visibility = "public",
                 LocalVisible = false,
                 Views = 42,
+                Tags = new List<string>(),
                 Comments = new List<SocialPostComment>()
             });
         }
@@ -782,6 +790,8 @@ namespace NpcSocial
                     if (p.Views <= 0) p.Views = Math.Max(1, p.Likes * 5 + 3);
                     if (p.ImagePath == null) p.ImagePath = "";
                     if (p.ImageDesc == null) p.ImageDesc = "";
+                    if (p.StatusTag == null) p.StatusTag = "";
+                    if (p.WitnessFaceHiddenReason == null) p.WitnessFaceHiddenReason = "";
                     if (p.ExtraImages == null) p.ExtraImages = new List<string>();
                     if (p.HiddenFrom == null) p.HiddenFrom = new List<string>();
                     if (p.Tags == null || p.Tags.Count == 0) p.Tags = ExtractTags(p.Caption);
@@ -893,6 +903,7 @@ namespace NpcSocial
                     if (ph.AiStatus == null) ph.AiStatus = "";
                     if (ph.CompanionId == null) ph.CompanionId = "";
                     if (ph.CompanionName == null) ph.CompanionName = "";
+                    if (ph.OriginalImagePath == null) ph.OriginalImagePath = "";
                     if (ph.Aspect <= 0.1f) ph.Aspect = 1.777f;
                 }
             }
@@ -1624,9 +1635,10 @@ namespace NpcSocial
             return result;
         }
 
-        public static List<string> SnapshotTrendingTags(string channel)
+        public static List<TrendingTopic> SnapshotTrendingTopics(string channel, int maxCount)
         {
-            Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, TrendingTopic> map = new Dictionary<string, TrendingTopic>(StringComparer.OrdinalIgnoreCase);
+            double now = NowUnix();
             lock (Sync)
             {
                 if (Data != null && Data.Posts != null)
@@ -1636,23 +1648,60 @@ namespace NpcSocial
                         SocialPost p = Data.Posts[i];
                         if (!string.IsNullOrEmpty(channel) && p.Channel != channel) continue;
                         if (p.Tags == null) continue;
+                        int commentScore = p.Comments != null ? p.Comments.Count * 12 : 0;
+                        int recencyScore = (now - p.Unix) < 7200.0 ? 20 : 0;
+                        int postHeat = 18
+                            + p.Likes * 3
+                            + Math.Min(120, p.Views / 2)
+                            + commentScore
+                            + (p.Nsfw ? 22 : 0)
+                            + (p.IsWitnessPost ? 70 : 0)
+                            + recencyScore;
+
                         for (int j = 0; j < p.Tags.Count; j++)
                         {
                             string t = p.Tags[j];
                             if (string.IsNullOrEmpty(t)) continue;
-                            int n;
-                            counts.TryGetValue(t, out n);
-                            counts[t] = n + 1;
+                            TrendingTopic topic;
+                            if (!map.TryGetValue(t, out topic))
+                            {
+                                topic = new TrendingTopic { Tag = t };
+                                map[t] = topic;
+                            }
+                            topic.PostCount++;
+                            topic.Heat += postHeat;
+                            if (p.IsWitnessPost) topic.HasWitness = true;
                         }
                     }
                 }
             }
-            List<KeyValuePair<string, int>> pairs = new List<KeyValuePair<string, int>>(counts);
-            pairs.Sort(delegate(KeyValuePair<string, int> a, KeyValuePair<string, int> b) { return b.Value.CompareTo(a.Value); });
-            List<string> top = new List<string>();
-            for (int i = 0; i < pairs.Count && i < 6; i++)
+
+            List<TrendingTopic> list = new List<TrendingTopic>(map.Values);
+            list.Sort(delegate(TrendingTopic a, TrendingTopic b)
             {
-                top.Add(pairs[i].Key);
+                int cmp = b.Heat.CompareTo(a.Heat);
+                if (cmp != 0) return cmp;
+                return b.PostCount.CompareTo(a.PostCount);
+            });
+
+            List<TrendingTopic> top = new List<TrendingTopic>();
+            for (int i = 0; i < list.Count && i < maxCount; i++)
+            {
+                TrendingTopic tt = list[i];
+                tt.IsExplosive = tt.Heat >= 180 || tt.HasWitness;
+                tt.IsHot = tt.Heat >= 85;
+                top.Add(tt);
+            }
+            return top;
+        }
+
+        public static List<string> SnapshotTrendingTags(string channel)
+        {
+            List<TrendingTopic> topics = SnapshotTrendingTopics(channel, 6);
+            List<string> top = new List<string>();
+            for (int i = 0; i < topics.Count; i++)
+            {
+                top.Add(topics[i].Tag);
             }
             return top;
         }

@@ -114,7 +114,8 @@ namespace NpcSocial
                 string statusColor = ph.AiAnalyzed ? "#54d18b" : "#a06bff";
                 string statusText = string.IsNullOrEmpty(ph.AiStatus) ? (ph.AiAnalyzed ? "AI 已识图" : "未识图") : ph.AiStatus;
                 string coBadge = string.IsNullOrEmpty(ph.CompanionName) ? "" : ("  <color=#54d18b>[与" + UiKit.Escape(ph.CompanionName) + "合照]</color>");
-                TextMeshProUGUI aiBadge = UiKit.Text(card.transform, "<color=" + statusColor + ">[" + UiKit.Escape(statusText) + "]</color>" + coBadge, 13f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+                string cenBadge = ph.IsFaceCensored ? "  <color=#a06bff>[已打码]</color>" : "";
+                TextMeshProUGUI aiBadge = UiKit.Text(card.transform, "<color=" + statusColor + ">[" + UiKit.Escape(statusText) + "]</color>" + coBadge + cenBadge, 13f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
                 UiKit.Anchor(aiBadge.gameObject, new Vector2(0.39f, 0.52f), new Vector2(0.97f, 0.72f), Vector2.zero, Vector2.zero);
 
                 string descPreview = ph.EffectiveDescription();
@@ -168,6 +169,7 @@ namespace NpcSocial
                 return;
             }
             detailPhotoId = ph.Id;
+            editingPhotoDesc = false;
             RefreshAll();
         }
 
@@ -188,6 +190,7 @@ namespace NpcSocial
             Button backBtn = UiKit.BorderButton(head.transform, "‹ 返回相册", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 detailPhotoId = null;
+                editingPhotoDesc = false;
                 RefreshAll();
             });
             UiKit.Anchor(backBtn.gameObject, new Vector2(0.005f, 0.14f), new Vector2(0.18f, 0.86f), Vector2.zero, Vector2.zero);
@@ -226,29 +229,143 @@ namespace NpcSocial
                 UiKit.Stretch(miss.gameObject, 12f, 12f, 12f, 12f);
             }
 
-            // AI Vision Text Description Card
+            // AI Vision Text Description Card + Manual Edit & R18 Toggle
             string aiText = ph.AiAnalyzed
                 ? ph.AiDescription
-                : ("尚未完成 AI 识图（场景记录：" + ph.SceneMeta + "）。点击右上角「重新识图」即可生成 AI 画面描述。");
+                : ("尚未完成 AI 识图（场景记录：" + ph.SceneMeta + "）。点击右上角「识图」或「编辑」手动填写描述。");
             int textLines = aiText.Length / 38 + 1;
-            float descCardH = Math.Max(124f, 74f + textLines * 24f);
+            float descCardH = editingPhotoDesc ? 182f : Math.Max(124f, 74f + textLines * 24f);
             GameObject descCard = UiKit.CardRow(content, descCardH, UiKit.Card, ph.AiAnalyzed ? UiKit.Ok : UiKit.Purple, null);
 
             string stColor = ph.AiAnalyzed ? "#54d18b" : "#a06bff";
             string stStr = string.IsNullOrEmpty(ph.AiStatus) ? (ph.AiAnalyzed ? "AI 已识图" : "未识图") : ph.AiStatus;
-            TextMeshProUGUI descHeader = UiKit.Text(descCard.transform, "<b>AI 识图文字描述</b>  <color=" + stColor + "><size=13>[" + UiKit.Escape(stStr) + "]</size></color>", 16f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(descHeader.gameObject, new Vector2(0.03f, 1f), new Vector2(0.74f, 1f), new Vector2(0f, -44f), new Vector2(0f, -10f));
+            string frameTag = ph.PlayerInFrame ? " <color=#54d18b>[本人入镜]</color>" : " <color=#9a93ad>[风景/他人]</color>";
+            string cTag = ph.IsFaceCensored ? " <color=#a06bff>[已打码]</color>" : "";
+            TextMeshProUGUI descHeader = UiKit.Text(descCard.transform, "<b>识图描述</b> <color=" + stColor + "><size=12>[" + UiKit.Escape(stStr) + "]</size></color><size=12>" + frameTag + cTag + "</size>", 15f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+            UiKit.Anchor(descHeader.gameObject, new Vector2(0.03f, 1f), new Vector2(0.54f, 1f), new Vector2(0f, -44f), new Vector2(0f, -10f));
+
+            Button nsfwToggleBtn = UiKit.BorderButton(descCard.transform, captured.IsNsfw ? "[18+]" : "标18+", 12f, captured.IsNsfw ? UiKit.Primary : UiKit.Card2, captured.IsNsfw ? UiKit.Pink : UiKit.Line, captured.IsNsfw ? Color.white : UiKit.Muted, delegate
+            {
+                lock (SocialStore.Sync)
+                {
+                    captured.IsNsfw = !captured.IsNsfw;
+                }
+                SocialStore.SaveNow();
+                ShowToast(captured.IsNsfw ? "已标记为 [18+] 照片" : "已取消 [18+] 标记");
+                RefreshAll();
+            });
+            UiKit.Anchor(nsfwToggleBtn.gameObject, new Vector2(0.545f, 1f), new Vector2(0.655f, 1f), new Vector2(0f, -44f), new Vector2(0f, -10f));
+
+            Button editDescBtn = UiKit.BorderButton(descCard.transform, editingPhotoDesc ? "收起" : "编辑", 12f, UiKit.Card2, editingPhotoDesc ? UiKit.Purple : UiKit.Line, UiKit.Ink, delegate
+            {
+                if (!editingPhotoDesc)
+                {
+                    editPhotoDescText = string.IsNullOrWhiteSpace(captured.AiDescription) ? captured.SceneMeta : captured.AiDescription;
+                    editingPhotoDesc = true;
+                }
+                else
+                {
+                    editingPhotoDesc = false;
+                }
+                RefreshAll();
+            });
+            UiKit.Anchor(editDescBtn.gameObject, new Vector2(0.665f, 1f), new Vector2(0.795f, 1f), new Vector2(0f, -44f), new Vector2(0f, -10f));
 
             bool analyzing = ChatService.IsBusy("photo_ai_" + ph.Id);
-            Button reAiBtn = UiKit.BorderButton(descCard.transform, analyzing ? "识图中..." : "↻ 重新识图", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button reAiBtn = UiKit.BorderButton(descCard.transform, analyzing ? "识图中..." : "重识图", 12f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
+                editingPhotoDesc = false;
                 ChatService.AnalyzeAlbumPhotoAsync(captured, delegate { RefreshAll(); });
             });
             reAiBtn.interactable = !analyzing;
-            UiKit.Anchor(reAiBtn.gameObject, new Vector2(0.76f, 1f), new Vector2(0.97f, 1f), new Vector2(0f, -44f), new Vector2(0f, -10f));
+            UiKit.Anchor(reAiBtn.gameObject, new Vector2(0.805f, 1f), new Vector2(0.97f, 1f), new Vector2(0f, -44f), new Vector2(0f, -10f));
 
-            TextMeshProUGUI descBody = UiKit.Text(descCard.transform, UiKit.Escape(aiText), 15f, UiKit.Ink, TextAlignmentOptions.TopLeft);
-            UiKit.Anchor(descBody.gameObject, new Vector2(0.03f, 0f), new Vector2(0.97f, 1f), new Vector2(0f, 12f), new Vector2(0f, -52f));
+            if (editingPhotoDesc)
+            {
+                photoDescInput = UiKit.Input(descCard.transform, "手动输入或修正画面描述（发私信与发帖都会使用这段文字）...");
+                photoDescInput.text = editPhotoDescText ?? "";
+                UiKit.Anchor(photoDescInput.gameObject, new Vector2(0.03f, 0f), new Vector2(0.97f, 1f), new Vector2(0f, 56f), new Vector2(0f, -52f));
+
+                Button saveDescBtn = UiKit.Button(descCard.transform, "保存描述", 13f, UiKit.Primary, Color.white, delegate
+                {
+                    string txt = photoDescInput != null ? (photoDescInput.text ?? "").Trim() : (editPhotoDescText ?? "").Trim();
+                    if (string.IsNullOrWhiteSpace(txt))
+                    {
+                        ShowToast("描述不能为空");
+                        return;
+                    }
+                    lock (SocialStore.Sync)
+                    {
+                        captured.AiDescription = txt;
+                        captured.AiAnalyzed = true;
+                        captured.AiStatus = "已手动编辑";
+                    }
+                    SocialStore.SaveNow();
+                    editingPhotoDesc = false;
+                    ShowToast("已保存识图描述");
+                    RefreshAll();
+                });
+                UiKit.Anchor(saveDescBtn.gameObject, new Vector2(0.03f, 0f), new Vector2(0.48f, 0f), new Vector2(0f, 10f), new Vector2(0f, 48f));
+
+                Button cancelDescBtn = UiKit.BorderButton(descCard.transform, "取消", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+                {
+                    editingPhotoDesc = false;
+                    RefreshAll();
+                });
+                UiKit.Anchor(cancelDescBtn.gameObject, new Vector2(0.52f, 0f), new Vector2(0.97f, 0f), new Vector2(0f, 10f), new Vector2(0f, 48f));
+            }
+            else
+            {
+                TextMeshProUGUI descBody = UiKit.Text(descCard.transform, UiKit.Escape(aiText), 15f, UiKit.Ink, TextAlignmentOptions.TopLeft);
+                UiKit.Anchor(descBody.gameObject, new Vector2(0.03f, 0f), new Vector2(0.97f, 1f), new Vector2(0f, 12f), new Vector2(0f, -52f));
+            }
+
+            // Face Mosaic / Restore Row
+            GameObject censorRow = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
+            if (ph.IsFaceCensored && !string.IsNullOrEmpty(ph.OriginalImagePath))
+            {
+                Button restoreBtn = UiKit.BorderButton(censorRow.transform, "还原未打码原图", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+                {
+                    lock (SocialStore.Sync)
+                    {
+                        captured.ImagePath = captured.OriginalImagePath;
+                        captured.IsFaceCensored = false;
+                    }
+                    SocialStore.SaveNow();
+                    ShowToast("已还原为原图");
+                    RefreshAll();
+                });
+                UiKit.Stretch(restoreBtn.gameObject, 0f, 0f, 0f, 0f);
+            }
+            else
+            {
+                Button mosaicBtn = UiKit.BorderButton(censorRow.transform, "面部打码（发 Skyline 不涨熟人怀疑度）", 13f, UiKit.Card2, UiKit.Purple, UiKit.Ink, delegate
+                {
+                    string srcPath = string.IsNullOrEmpty(captured.OriginalImagePath) ? captured.ImagePath : captured.OriginalImagePath;
+                    float fu = captured.FaceVisible ? captured.FaceU : 0.5f;
+                    float fv = captured.FaceVisible ? captured.FaceV : 0.72f;
+                    float fr = captured.FaceVisible ? captured.FaceRadius : 0.085f;
+                    string mosaicPath, mErr;
+                    if (!PhotoService.CreateFaceMosaicCopy(srcPath, fu, fv, fr, out mosaicPath, out mErr))
+                    {
+                        ShowToast(string.IsNullOrEmpty(mErr) ? "打码失败" : mErr);
+                        return;
+                    }
+                    lock (SocialStore.Sync)
+                    {
+                        if (string.IsNullOrEmpty(captured.OriginalImagePath))
+                        {
+                            captured.OriginalImagePath = captured.ImagePath;
+                        }
+                        captured.ImagePath = mosaicPath;
+                        captured.IsFaceCensored = true;
+                    }
+                    SocialStore.SaveNow();
+                    ShowToast("已生成面部马赛克版本");
+                    RefreshAll();
+                });
+                UiKit.Stretch(mosaicBtn.gameObject, 0f, 0f, 0f, 0f);
+            }
 
             // Action Buttons (动态 + 全部联系人直发)
             GameObject actRow = UiKit.Row(content, 48f, new Color(0f, 0f, 0f, 0f), null);

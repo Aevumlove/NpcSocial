@@ -12,6 +12,7 @@ namespace NpcSocial
         private static SocialOverlayView view;
         internal static CursorLockMode SavedLock;
         internal static bool SavedVisible;
+        private static bool closedInGameMenuOnOpen;
         internal static float SuppressGameInputUntil;
 
         public static bool IsOpen
@@ -102,12 +103,15 @@ namespace NpcSocial
                 SavedLock = Cursor.lockState;
                 SavedVisible = Cursor.visible;
 
+                bool menuWasOpen = false;
                 InGameMenuView menu = InGameMenuView.Instance;
                 if (menu != null)
                 {
+                    try { menuWasOpen = menu.currentState == InGameMenuView.State.Show; } catch { }
                     try { menu.MenuClose(); }
                     catch (Exception menuError) { Plugin.Log.LogWarning("NpcSocial: menu close failed: " + menuError.Message); }
                 }
+                closedInGameMenuOnOpen = menuWasOpen;
 
                 root = new GameObject("NpcSocialOverlay");
                 UnityEngine.Object.DontDestroyOnLoad(root);
@@ -176,7 +180,7 @@ namespace NpcSocial
 
             if (!menuShowing)
             {
-                if (SavedVisible)
+                if (!closedInGameMenuOnOpen && SavedVisible)
                 {
                     try { CursorController.SetVisible(true); } catch { }
                     Cursor.visible = true;
@@ -189,6 +193,7 @@ namespace NpcSocial
                     Cursor.visible = false;
                 }
             }
+            closedInGameMenuOnOpen = false;
 
             Plugin.Log.LogInfo("NpcSocial: overlay closed");
         }

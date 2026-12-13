@@ -25,14 +25,14 @@ namespace NpcSocial
                 BuildFeedTabBtn(ftabs.transform, 0.34f, 0.50f, "18+", "nsfw");
             }
 
-            Button reloadBtn = UiKit.BorderButton(ftabs.transform, "↻ 刷新", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button reloadBtn = UiKit.BorderButton(ftabs.transform, "刷新", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 RefreshAll();
                 ShowToast("已刷新");
             });
             UiKit.Anchor(reloadBtn.gameObject, new Vector2(0.64f, 0.08f), new Vector2(0.80f, 0.92f), Vector2.zero, Vector2.zero);
 
-            Button genBtn = UiKit.BorderButton(ftabs.transform, "✦ 刷一批", 14f, UiKit.Card2, UiKit.Line, UiKit.Pink, delegate
+            Button genBtn = UiKit.BorderButton(ftabs.transform, "+ 刷一批", 14f, UiKit.Card2, UiKit.Line, UiKit.Pink, delegate
             {
                 ShowToast("正在由 AI 生成社区动态...");
                 ChatService.GenerateCommunityPost(activeChannel, delegate { RefreshAll(); });
@@ -107,7 +107,7 @@ namespace NpcSocial
                     composerNsfw = !composerNsfw;
                     RefreshAll();
                 });
-                UiKit.Anchor(nsfwBtn.gameObject, new Vector2(0.02f, btnY0), new Vector2(0.115f, btnY1), Vector2.zero, Vector2.zero);
+                UiKit.Anchor(nsfwBtn.gameObject, new Vector2(0.02f, btnY0), new Vector2(0.105f, btnY1), Vector2.zero, Vector2.zero);
 
                 string visText = composerVis == "followers" ? "仅粉丝" : "公开";
                 Button visBtn = UiKit.BorderButton(composer.transform, visText, 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
@@ -116,7 +116,7 @@ namespace NpcSocial
                     if (composerVis == "followers") composerLocalVisible = false;
                     RefreshAll();
                 });
-                UiKit.Anchor(visBtn.gameObject, new Vector2(0.123f, btnY0), new Vector2(0.228f, btnY1), Vector2.zero, Vector2.zero);
+                UiKit.Anchor(visBtn.gameObject, new Vector2(0.111f, btnY0), new Vector2(0.198f, btnY1), Vector2.zero, Vector2.zero);
 
                 Button locVisBtn = UiKit.ToggleButton(composer.transform, "熟人可见", composerLocalVisible && composerVis == "public", delegate
                 {
@@ -124,7 +124,7 @@ namespace NpcSocial
                     composerLocalVisible = !composerLocalVisible;
                     RefreshAll();
                 });
-                UiKit.Anchor(locVisBtn.gameObject, new Vector2(0.236f, btnY0), new Vector2(0.395f, btnY1), Vector2.zero, Vector2.zero);
+                UiKit.Anchor(locVisBtn.gameObject, new Vector2(0.204f, btnY0), new Vector2(0.324f, btnY1), Vector2.zero, Vector2.zero);
 
                 if (composerLocalVisible && composerVis == "public")
                 {
@@ -133,7 +133,19 @@ namespace NpcSocial
                         composerHideLocalKnown = !composerHideLocalKnown;
                         RefreshAll();
                     });
-                    UiKit.Anchor(hideRinBtn.gameObject, new Vector2(0.400f, btnY0), new Vector2(0.508f, btnY1), Vector2.zero, Vector2.zero);
+                    UiKit.Anchor(hideRinBtn.gameObject, new Vector2(0.330f, btnY0), new Vector2(0.418f, btnY1), Vector2.zero, Vector2.zero);
+                }
+
+                if (hasPhoto)
+                {
+                    float mx0 = (composerLocalVisible && composerVis == "public") ? 0.424f : 0.332f;
+                    float mx1 = (composerLocalVisible && composerVis == "public") ? 0.522f : 0.448f;
+                    Button mosaicToggleBtn = UiKit.ToggleButton(composer.transform, "脸部打码", composerAutoMosaic, delegate
+                    {
+                        composerAutoMosaic = !composerAutoMosaic;
+                        RefreshAll();
+                    });
+                    UiKit.Anchor(mosaicToggleBtn.gameObject, new Vector2(mx0, btnY0), new Vector2(mx1, btnY1), Vector2.zero, Vector2.zero);
                 }
             }
             else
@@ -143,6 +155,7 @@ namespace NpcSocial
                 UiKit.Anchor(locTxt.gameObject, new Vector2(0.025f, btnY0), new Vector2(0.485f, btnY1), Vector2.zero, Vector2.zero);
             }
 
+            float snapX0 = (isOnline && hasPhoto && composerLocalVisible && composerVis == "public") ? 0.528f : 0.515f;
             Button snapBtn = UiKit.BorderButton(composer.transform, hasPhoto ? "+拍图" : "拍照", 13f, UiKit.Card2, hasPhoto ? UiKit.Ok : UiKit.Line, hasPhoto ? UiKit.Ok : UiKit.Ink, delegate
             {
                 string pErr;
@@ -151,7 +164,7 @@ namespace NpcSocial
                     ShowToast(pErr);
                 }
             });
-            UiKit.Anchor(snapBtn.gameObject, new Vector2(0.515f, btnY0), new Vector2(0.615f, btnY1), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(snapBtn.gameObject, new Vector2(snapX0, btnY0), new Vector2(0.618f, btnY1), Vector2.zero, Vector2.zero);
 
             Button albumPickBtn = UiKit.BorderButton(composer.transform, hasPhoto ? ("相册(" + photoCount + ")") : "相册", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
@@ -198,6 +211,11 @@ namespace NpcSocial
             ScrollRect scroll = UiKit.Scroll(mainBody.transform, out postsContent);
             UiKit.Anchor(scroll.gameObject, new Vector2(0f, 0f), new Vector2(1f, compBottom - 0.012f), Vector2.zero, Vector2.zero);
 
+            if (isOnline && feedFilter == "all" && string.IsNullOrEmpty(feedSearch))
+            {
+                BuildTrendingBoardCard(postsContent);
+            }
+
             List<SocialPost> raw = SocialStore.SnapshotPosts(activeChannel);
             List<SocialPost> list = new List<SocialPost>();
             string q = (feedSearch ?? "").Trim().ToLowerInvariant();
@@ -237,6 +255,67 @@ namespace NpcSocial
                     AddSectionTitle(postsContent, bucket);
                 }
                 BuildPostCard(postsContent, list[i], true);
+            }
+        }
+
+        private void BuildTrendingBoardCard(Transform parent)
+        {
+            List<TrendingTopic> topics = SocialStore.SnapshotTrendingTopics("online", 5);
+            if (topics.Count == 0) return;
+
+            float cardH = trendingExpanded ? (44f + topics.Count * 32f) : 40f;
+            GameObject board = UiKit.CardRow(parent, cardH, UiKit.Card2, UiKit.Purple, null);
+
+            TextMeshProUGUI hdr = UiKit.Text(board.transform, "<color=#ff5fa2><b>Skyline 实时热搜话题榜</b></color>  <color=#9a93ad><size=12>带热门 #标签 发帖可获更高曝光</size></color>", 14f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+            UiKit.Anchor(hdr.gameObject, new Vector2(0.025f, 1f), new Vector2(0.84f, 1f), new Vector2(0f, -34f), new Vector2(0f, -6f));
+
+            Button foldBtn = UiKit.BorderButton(board.transform, trendingExpanded ? "收起" : "展开", 12f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
+            {
+                trendingExpanded = !trendingExpanded;
+                RefreshAll();
+            });
+            UiKit.Anchor(foldBtn.gameObject, new Vector2(0.86f, 1f), new Vector2(0.975f, 1f), new Vector2(0f, -33f), new Vector2(0f, -7f));
+
+            if (!trendingExpanded) return;
+
+            for (int i = 0; i < topics.Count; i++)
+            {
+                TrendingTopic tp = topics[i];
+                float yTop = -40f - i * 32f;
+                float yBot = yTop - 28f;
+
+                string rankColor = i == 0 ? "#ff5fa2" : (i == 1 ? "#ffcf8a" : (i == 2 ? "#a06bff" : "#9a93ad"));
+                string badge = tp.IsExplosive ? " <color=#ff5fa2>[爆]</color>" : (tp.IsHot ? " <color=#ffcf8a>[热]</color>" : "");
+                bool isSelected = string.Equals(activeTagFilter, tp.Tag, StringComparison.OrdinalIgnoreCase);
+
+                string tagTitle = "<color=" + rankColor + "><b>" + (i + 1) + ".</b></color> #" + UiKit.Escape(tp.Tag) + badge;
+                string capturedTag = tp.Tag;
+                Button tagFilterBtn = UiKit.Button(board.transform, tagTitle, 13.5f, isSelected ? UiKit.Primary : new Color(0f, 0f, 0f, 0f), UiKit.Ink, delegate
+                {
+                    activeTagFilter = isSelected ? "" : capturedTag;
+                    RefreshAll();
+                });
+                TextMeshProUGUI tfTxt = tagFilterBtn.GetComponentInChildren<TextMeshProUGUI>();
+                if (tfTxt != null)
+                {
+                    tfTxt.alignment = TextAlignmentOptions.MidlineLeft;
+                    UiKit.Stretch(tfTxt.gameObject, 4f, 1f, 4f, 1f);
+                }
+                UiKit.Anchor(tagFilterBtn.gameObject, new Vector2(0.025f, 1f), new Vector2(0.56f, 1f), new Vector2(0f, yBot), new Vector2(0f, yTop));
+
+                TextMeshProUGUI heatTxt = UiKit.Text(board.transform, "热度 " + tp.Heat + " · " + tp.PostCount + "帖", 12f, UiKit.Muted, TextAlignmentOptions.MidlineRight);
+                UiKit.Anchor(heatTxt.gameObject, new Vector2(0.57f, 1f), new Vector2(0.84f, 1f), new Vector2(0f, yBot), new Vector2(0f, yTop));
+
+                Button joinBtn = UiKit.BorderButton(board.transform, "参与", 12f, UiKit.Card, UiKit.Line, UiKit.Pink, delegate
+                {
+                    if (feedInput != null) draftFeedText = feedInput.text ?? "";
+                    string token = "#" + capturedTag;
+                    if (string.IsNullOrEmpty(draftFeedText)) draftFeedText = token + " ";
+                    else if (draftFeedText.IndexOf(token, StringComparison.OrdinalIgnoreCase) < 0) draftFeedText = draftFeedText.TrimEnd() + " " + token + " ";
+                    if (feedInput != null) feedInput.text = draftFeedText;
+                    ShowToast("已填入话题 " + token);
+                });
+                UiKit.Anchor(joinBtn.gameObject, new Vector2(0.86f, 1f), new Vector2(0.975f, 1f), new Vector2(0f, yBot), new Vector2(0f, yTop));
             }
         }
 
@@ -293,7 +372,7 @@ namespace NpcSocial
                 }
             }
 
-            bool hasBadges = post.Nsfw || post.IsWitnessPost || post.Visibility == "followers" || (post.Channel == "online" && post.LocalVisible) || (post.HiddenFrom != null && post.HiddenFrom.Count > 0);
+            bool hasBadges = post.Nsfw || post.IsWitnessPost || post.FaceCensored || post.Visibility == "followers" || (post.Channel == "online" && post.LocalVisible) || (post.HiddenFrom != null && post.HiddenFrom.Count > 0);
             float badgeExtra = hasBadges ? 26f : 0f;
             float photoAreaH = 0f;
             if (allImgs.Count == 1) photoAreaH = previewMode ? 172f : 230f;
@@ -314,26 +393,30 @@ namespace NpcSocial
             string letter = string.IsNullOrEmpty(post.AuthorName) ? "?" : post.AuthorName.Substring(0, 1);
             Color avCol = post.AuthorId == "me" ? UiKit.Primary : (post.Channel == "local" ? UiKit.AvatarLocal : UiKit.AvatarOnline);
             GameObject av = UiKit.Avatar(card.transform, letter, avCol, 18f);
-            UiKit.Anchor(av, new Vector2(0.025f, 1f), new Vector2(0.025f, 1f), new Vector2(0f, -52f), new Vector2(38f, -14f));
+            UiKit.Anchor(av, new Vector2(0.025f, 1f), new Vector2(0.025f, 1f), new Vector2(0f, -50f), new Vector2(38f, -12f));
 
             string handleStr = post.AuthorId == "me" ? (post.Channel == "online" ? "@M-chan" : "@真菜香") : ("@" + post.AuthorName);
             bool isFormalAuthor = post.AuthorId == "me"
                 || SocialStore.ContactById(post.AuthorId) != null
                 || SocialStore.ContactByName(post.AuthorName) != null;
             string roleMark = isFormalAuthor ? "" : " · 路人";
-            string headText = UiKit.Escape(post.AuthorName) + "  <color=#9a93ad><size=13>" + UiKit.Escape(handleStr + roleMark) + " · " + TimeFmt.Ago(post.Unix) + "</size></color>";
+            string headText = UiKit.Escape(post.AuthorName) + " <color=#9a93ad><size=13>" + UiKit.Escape(handleStr + roleMark) + " · " + TimeFmt.Ago(post.Unix) + "</size></color>";
             string authorClickName = post.AuthorName;
             Button authorBtn = UiKit.Button(card.transform, headText, 16f, new Color(0f, 0f, 0f, 0f), UiKit.Ink, delegate
             {
                 OpenUserProfile(authorClickName);
             });
             TextMeshProUGUI authorTxt = authorBtn.GetComponentInChildren<TextMeshProUGUI>();
-            if (authorTxt != null) authorTxt.alignment = TextAlignmentOptions.MidlineLeft;
-            UiKit.Anchor(authorBtn.gameObject, new Vector2(0.092f, 1f), new Vector2(0.75f, 1f), new Vector2(0f, -44f), new Vector2(0f, -12f));
+            if (authorTxt != null)
+            {
+                authorTxt.alignment = TextAlignmentOptions.MidlineLeft;
+                UiKit.Stretch(authorTxt.gameObject, 0f, 0f, 0f, 0f);
+            }
+            UiKit.Anchor(authorBtn.gameObject, new Vector2(0.025f, 1f), new Vector2(0.75f, 1f), new Vector2(44f, -50f), new Vector2(0f, -12f));
 
-            string rightTag = string.IsNullOrEmpty(post.StageDisplay) ? "" : ("[" + UiKit.Escape(post.StageDisplay) + "]");
-            TextMeshProUGUI stagePill = UiKit.Text(card.transform, rightTag, 13f, UiKit.Purple, TextAlignmentOptions.MidlineRight);
-            UiKit.Anchor(stagePill.gameObject, new Vector2(0.76f, 1f), new Vector2(0.975f, 1f), new Vector2(0f, -44f), new Vector2(0f, -12f));
+            string placePart = string.IsNullOrEmpty(post.StageDisplay) ? "" : ("[" + UiKit.Escape(post.StageDisplay) + "]");
+            TextMeshProUGUI stagePill = UiKit.Text(card.transform, placePart, 12.5f, UiKit.Purple, TextAlignmentOptions.MidlineRight);
+            UiKit.Anchor(stagePill.gameObject, new Vector2(0.755f, 1f), new Vector2(0.975f, 1f), new Vector2(0f, -50f), new Vector2(0f, -12f));
 
             float capHeight = capLines * 24f + 6f;
             TextMeshProUGUI capTxt = UiKit.Text(card.transform, UiKit.Escape(caption), 16f, UiKit.Ink, TextAlignmentOptions.TopLeft);
@@ -376,7 +459,30 @@ namespace NpcSocial
                 if (post.IsWitnessPost)
                 {
                     bParts.Add("<color=#ff5fa2>[路人目击偷拍]</color>");
-                    bParts.Add(post.WitnessMasked ? "<color=#54d18b>[已遮脸]</color>" : "<color=#ffcf8a>[露脸高危]</color>");
+                    if (!post.WitnessMasked)
+                    {
+                        bParts.Add("<color=#ffcf8a>[露脸高危]</color>");
+                    }
+                    else if (post.WitnessFaceHiddenReason == "back")
+                    {
+                        bParts.Add("<color=#54d18b>[背面未露脸]</color>");
+                    }
+                    else if (post.WitnessFaceHiddenReason == "mosaic")
+                    {
+                        bParts.Add("<color=#54d18b>[面部已打码]</color>");
+                    }
+                    else if (post.WitnessFaceHiddenReason == "eyemask")
+                    {
+                        bParts.Add("<color=#54d18b>[戴眼罩未露脸]</color>");
+                    }
+                    else
+                    {
+                        bParts.Add("<color=#54d18b>[已遮脸]</color>");
+                    }
+                }
+                else if (post.FaceCensored)
+                {
+                    bParts.Add("<color=#54d18b>[面部已打码]</color>");
                 }
                 if (post.Nsfw) bParts.Add("<color=#ff5fa2>[18+]</color>");
                 if (post.Visibility == "followers") bParts.Add("<color=#a06bff>[仅粉丝]</color>");
@@ -414,7 +520,7 @@ namespace NpcSocial
             }
 
             float nextX = previewMode ? 0.335f : 0.155f;
-            Button moreCmtBtn = UiKit.BorderButton(card.transform, "↻ 刷评论", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button moreCmtBtn = UiKit.BorderButton(card.transform, "刷评论", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 ChatService.RequestMoreComments(capturedPost, delegate { RefreshAll(); });
             });
@@ -473,7 +579,8 @@ namespace NpcSocial
                 }
             }
 
-            TextMeshProUGUI statsTxt = UiKit.Text(card.transform, post.Views + " 次查看 · " + totalComments + " 条评论", 12f, UiKit.Muted, TextAlignmentOptions.MidlineRight);
+            TextMeshProUGUI statsTxt = UiKit.Text(card.transform, post.Views + " 浏览", 12f, UiKit.Muted, TextAlignmentOptions.MidlineRight);
+            statsTxt.overflowMode = TextOverflowModes.Ellipsis;
             UiKit.Anchor(statsTxt.gameObject, new Vector2(nextX, 1f), new Vector2(0.97f, 1f), new Vector2(0f, actionY), new Vector2(0f, actionY + 28f));
 
             if (shownComments > 0)
@@ -624,6 +731,51 @@ namespace NpcSocial
             {
                 extraPaths.Add(draftExtraPhotos[i].ImagePath);
             }
+
+            bool applyAutoMosaic = activeChannel == "online" && composerAutoMosaic && photoCount > 0;
+            bool postFaceCensored = false;
+            if (draftExtraPhotos.Count > 0)
+            {
+                bool allAlreadyCensored = true;
+                for (int i = 0; i < draftExtraPhotos.Count; i++)
+                {
+                    SocialPhoto sp = draftExtraPhotos[i];
+                    if (sp == null) continue;
+                    string usePath = sp.ImagePath;
+                    if (applyAutoMosaic && !sp.IsFaceCensored)
+                    {
+                        float fu = sp.FaceVisible ? sp.FaceU : 0.5f;
+                        float fv = sp.FaceVisible ? sp.FaceV : 0.72f;
+                        float fr = sp.FaceVisible ? sp.FaceRadius : 0.085f;
+                        string mPath, mErr;
+                        if (PhotoService.CreateFaceMosaicCopy(sp.ImagePath, fu, fv, fr, out mPath, out mErr))
+                        {
+                            usePath = mPath;
+                        }
+                        else
+                        {
+                            allAlreadyCensored = false;
+                        }
+                    }
+                    else if (!sp.IsFaceCensored)
+                    {
+                        allAlreadyCensored = false;
+                    }
+                    if (i == 0) pPath = usePath;
+                    else if (i - 1 < extraPaths.Count) extraPaths[i - 1] = usePath;
+                }
+                postFaceCensored = allAlreadyCensored;
+            }
+            else if (applyAutoMosaic && !string.IsNullOrEmpty(pPath))
+            {
+                string mPath, mErr;
+                if (PhotoService.CreateFaceMosaicCopy(pPath, 0.5f, 0.72f, 0.085f, out mPath, out mErr))
+                {
+                    pPath = mPath;
+                    postFaceCensored = true;
+                }
+            }
+
             List<string> hiddenList = new List<string>();
             if (activeChannel == "online" && composerLocalVisible && composerVis == "public" && composerHideLocalKnown)
             {
@@ -647,7 +799,7 @@ namespace NpcSocial
             bool nsfw = activeChannel == "online" && (composerNsfw || pNsfw);
             string vis = activeChannel == "online" ? composerVis : "public";
             bool localVis = activeChannel == "online" ? (vis == "public" && composerLocalVisible) : true;
-            ChatService.PublishPlayerPost(activeChannel, caption, nsfw, vis, localVis, pPath, pDesc, extraPaths, hiddenList, delegate { RefreshAll(); });
+            ChatService.PublishPlayerPost(activeChannel, caption, nsfw, vis, localVis, pPath, pDesc, extraPaths, hiddenList, postFaceCensored, "", delegate { RefreshAll(); });
             ShowToast("已发布");
         }
 
