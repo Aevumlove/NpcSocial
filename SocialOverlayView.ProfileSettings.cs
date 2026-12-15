@@ -296,7 +296,6 @@ namespace NpcSocial
             UiKit.Stretch(scroll.gameObject, 0f, 0f, 0f, 0f);
 
             AddSectionTitle(content, "主接口：写手模型 [AI]（专注纯文本对话与发帖）");
-            AddSettingsLabel(content, ChatService.GetSessionUsageSummary() + " · 费用参考：实测一周高频测试仅约 ￥0.28（也可换免费模型 ￥0 玩）");
 
             // Row 1: AI toggle
             GameObject rowAiToggle = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);

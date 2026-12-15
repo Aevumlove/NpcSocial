@@ -28,51 +28,10 @@ namespace NpcSocial
         private static readonly System.Random Rng = new System.Random();
         private static readonly HashSet<string> BusyIds = new HashSet<string>();
         private static readonly object BusySync = new object();
-        private static readonly object UsageSync = new object();
-        private static int sessionRequestCount;
-        private static long sessionPromptTokens;
-        private static long sessionCompletionTokens;
 
         private static string cachedPromptFilePath = "";
         private static string cachedPromptFileText = "";
         public static string LastAiErrorSummary { get; private set; }
-
-        public static string GetSessionUsageSummary()
-        {
-            int req;
-            long pt;
-            long ct;
-            lock (UsageSync)
-            {
-                req = sessionRequestCount;
-                pt = sessionPromptTokens;
-                ct = sessionCompletionTokens;
-            }
-            if (req <= 0)
-            {
-                return "本次运行尚未调用 AI";
-            }
-            long total = pt + ct;
-            return "本次运行 AI 调用 " + req + " 次 · 累计 " + total + " tokens（输入 " + pt + " / 输出 " + ct + "）";
-        }
-
-        private static long ReadLong(JsonElement root, string name)
-        {
-            JsonElement el;
-            if (!root.TryGetProperty(name, out el)) return 0L;
-            if (el.ValueKind == JsonValueKind.Number)
-            {
-                long v;
-                if (el.TryGetInt64(out v)) return v;
-                return (long)el.GetDouble();
-            }
-            if (el.ValueKind == JsonValueKind.String)
-            {
-                long p;
-                if (long.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out p)) return p;
-            }
-            return 0L;
-        }
 
         public static string CustomPromptFilePath
         {
@@ -3622,20 +3581,6 @@ namespace NpcSocial
                         using (JsonDocument doc = JsonDocument.Parse(respText))
                         {
                             JsonElement root = doc.RootElement;
-                            long uPrompt = 0L;
-                            long uComp = 0L;
-                            JsonElement usageEl;
-                            if (root.TryGetProperty("usage", out usageEl) && usageEl.ValueKind == JsonValueKind.Object)
-                            {
-                                uPrompt = ReadLong(usageEl, "prompt_tokens");
-                                uComp = ReadLong(usageEl, "completion_tokens");
-                            }
-                            lock (UsageSync)
-                            {
-                                sessionRequestCount++;
-                                sessionPromptTokens += Math.Max(0L, uPrompt);
-                                sessionCompletionTokens += Math.Max(0L, uComp);
-                            }
                             JsonElement choices;
                             if (root.TryGetProperty("choices", out choices) && choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() > 0)
                             {

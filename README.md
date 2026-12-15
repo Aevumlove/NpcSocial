@@ -33,7 +33,7 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
 - **One-click Do-Not-Disturb / Pause Background mode (`PauseBackgroundEvents`)**: Persistent toggle in the topbar & Settings that pauses ambient encounters, proactive DMs, scheduled feed generation, and passerby witness snapshots (zero background unread spam or token usage while manual actions remain available).
 - **Soft integration with `SfmFix.VisualExposure`**: Zero-dependency reflection bridge (`VisualExposureBridge.cs`) automatically detects `SfmFix.VisualExposure.dll` and feeds real visual ray/pixel exposure into witness candid shots, lookout alerts, dares, and companion exposure checks (toggleable in Settings).
 - **Expanded NPC memory & conversation context + 3 presets**: Raised contact memory cap to 60 entries (200 chars each), DM storage to 300 messages, room storage to 240 messages; expanded default 1v1 context to 24 memories + 40 chat messages (switchable in Settings up to 60 memories / 100 messages) and injected the last 20 room messages + speaker memory into group chats.
-- **Thinking-model compatibility & usage stats**: Automatically disables `thinking` for Zhipu `bigmodel.cn` / `glm-4.5~4.7` models, strips `<think>...</think>` blocks, enlarges test `max_tokens`, surfaces reasoning-truncation errors, and tracks live session request/token counts in Settings.
+- **Thinking-model compatibility & clearer test diagnostics**: Automatically disables `thinking` for Zhipu `bigmodel.cn` / `glm-4.5~4.7` models, strips `<think>...</think>` blocks, enlarges test `max_tokens`, and surfaces reasoning-truncation errors.
 
 ### Previous (`v0.1.3`)
 
