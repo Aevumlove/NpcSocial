@@ -265,9 +265,19 @@ namespace NpcSocial
                 editEnableIntimateMode = Plugin.EnableIntimateMode != null && Plugin.EnableIntimateMode.Value;
                 editEnableWitnessPosts = Plugin.EnableWitnessPosts != null && Plugin.EnableWitnessPosts.Value;
                 editWitnessAutoMosaic = Plugin.WitnessAutoMosaicFace != null && Plugin.WitnessAutoMosaicFace.Value;
+                editUseVisualExposure = Plugin.UseVisualExposureBridge == null || Plugin.UseVisualExposureBridge.Value;
+                editPauseBackground = Plugin.PauseBackgroundEvents != null && Plugin.PauseBackgroundEvents.Value;
                 editApiUrl = Plugin.AiApiUrl != null ? (Plugin.AiApiUrl.Value ?? "") : "";
                 editApiKey = Plugin.AiApiKey != null ? (Plugin.AiApiKey.Value ?? "") : "";
                 editModel = Plugin.AiModel != null ? (Plugin.AiModel.Value ?? "") : "";
+                int rawChatCtx = Plugin.AiContextChatCount != null ? Plugin.AiContextChatCount.Value : 40;
+                if (rawChatCtx < 10) rawChatCtx = 10;
+                if (rawChatCtx > 120) rawChatCtx = 120;
+                editContextChatCount = rawChatCtx;
+                int rawMemCtx = Plugin.AiContextMemoryCount != null ? Plugin.AiContextMemoryCount.Value : 24;
+                if (rawMemCtx < 6) rawMemCtx = 6;
+                if (rawMemCtx > 60) rawMemCtx = 60;
+                editContextMemoryCount = rawMemCtx;
                 editJudgeEnabled = Plugin.JudgeEnabled != null && Plugin.JudgeEnabled.Value;
                 editJudgeVision = Plugin.JudgeVisionEnabled != null && Plugin.JudgeVisionEnabled.Value;
                 editJudgeUrl = Plugin.JudgeApiUrl != null ? (Plugin.JudgeApiUrl.Value ?? "") : "";
@@ -286,6 +296,7 @@ namespace NpcSocial
             UiKit.Stretch(scroll.gameObject, 0f, 0f, 0f, 0f);
 
             AddSectionTitle(content, "主接口：写手模型 [AI]（专注纯文本对话与发帖）");
+            AddSettingsLabel(content, ChatService.GetSessionUsageSummary() + " · 费用参考：实测一周高频测试仅约 ￥0.28（也可换免费模型 ￥0 玩）");
 
             // Row 1: AI toggle
             GameObject rowAiToggle = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
@@ -368,6 +379,35 @@ namespace NpcSocial
                 ShowToast("已粘贴模型名");
             });
             UiKit.Anchor(pasteModelBtn.gameObject, new Vector2(0.855f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+
+            string ctxPresetLabel;
+            if (editContextMemoryCount == 24 && editContextChatCount == 40) ctxPresetLabel = "标准（24 条记忆 / 40 条聊天）";
+            else if (editContextMemoryCount == 40 && editContextChatCount == 60) ctxPresetLabel = "增强（40 条记忆 / 60 条聊天）";
+            else if (editContextMemoryCount == 60 && editContextChatCount == 100) ctxPresetLabel = "超长（60 条记忆 / 100 条聊天）";
+            else ctxPresetLabel = "自定义（" + editContextMemoryCount + " 条记忆 / " + editContextChatCount + " 条聊天）";
+
+            GameObject rowCtxPreset = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
+            Button ctxPresetBtn = UiKit.BorderButton(rowCtxPreset.transform, "上下文与记忆容量：" + ctxPresetLabel + "（点击切换）", 13.5f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            {
+                SyncSettingsDraftFromInputs();
+                if (editContextMemoryCount == 24 && editContextChatCount == 40)
+                {
+                    editContextMemoryCount = 40;
+                    editContextChatCount = 60;
+                }
+                else if (editContextMemoryCount == 40 && editContextChatCount == 60)
+                {
+                    editContextMemoryCount = 60;
+                    editContextChatCount = 100;
+                }
+                else
+                {
+                    editContextMemoryCount = 24;
+                    editContextChatCount = 40;
+                }
+                RefreshAll();
+            });
+            UiKit.Stretch(ctxPresetBtn.gameObject, 0f, 0f, 0f, 0f);
 
             // Custom System Prompt section (placed high so players find it immediately)
             AddSectionTitle(content, "系统核心提示词 / 自定义指令 [AI_Prompt]（防审查拒答/调教人设）");
@@ -548,6 +588,14 @@ namespace NpcSocial
 
             AddSectionTitle(content, "游戏内互动与偶遇开关");
 
+            GameObject rowPauseBg = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
+            Button pauseBgToggle = UiKit.ToggleButton(rowPauseBg.transform, "免打扰 / 暂停后台活动（暂停主动私信、偶遇、自动刷帖与路人偷拍，零后台 AI 消耗）", editPauseBackground, delegate
+            {
+                editPauseBackground = !editPauseBackground;
+                RefreshAll();
+            });
+            UiKit.Stretch(pauseBgToggle.gameObject, 0f, 0f, 0f, 0f);
+
             GameObject rowEnc = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
             Button encToggle = UiKit.ToggleButton(rowEnc.transform, "进入常去地点时概率偶遇 NPC（安全状态自动判断）", editAutoEncounters, delegate
             {
@@ -595,6 +643,18 @@ namespace NpcSocial
                 RefreshAll();
             });
             UiKit.Stretch(witnessMosaicToggle.gameObject, 0f, 0f, 0f, 0f);
+
+            bool veDetected = VisualExposureBridge.IsPluginDetected();
+            string veLabel = veDetected
+                ? "联动工坊视觉判定（已检测到 SfmFix.VisualExposure）"
+                : "联动工坊视觉判定（未检测到插件，自动走内置判定）";
+            GameObject rowVeBridge = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
+            Button veBridgeToggle = UiKit.ToggleButton(rowVeBridge.transform, veLabel, editUseVisualExposure, delegate
+            {
+                editUseVisualExposure = !editUseVisualExposure;
+                RefreshAll();
+            });
+            UiKit.Stretch(veBridgeToggle.gameObject, 0f, 0f, 0f, 0f);
 
             // Row 9: Save & Test buttons
             GameObject rowActions = UiKit.Row(content, 48f, new Color(0f, 0f, 0f, 0f), null);
@@ -784,9 +844,13 @@ namespace NpcSocial
             if (Plugin.EnableIntimateMode != null) Plugin.EnableIntimateMode.Value = editEnableIntimateMode;
             if (Plugin.EnableWitnessPosts != null) Plugin.EnableWitnessPosts.Value = editEnableWitnessPosts;
             if (Plugin.WitnessAutoMosaicFace != null) Plugin.WitnessAutoMosaicFace.Value = editWitnessAutoMosaic;
+            if (Plugin.UseVisualExposureBridge != null) Plugin.UseVisualExposureBridge.Value = editUseVisualExposure;
+            if (Plugin.PauseBackgroundEvents != null) Plugin.PauseBackgroundEvents.Value = editPauseBackground;
             if (Plugin.AiApiUrl != null) Plugin.AiApiUrl.Value = (editApiUrl ?? "").Trim();
             if (Plugin.AiApiKey != null) Plugin.AiApiKey.Value = (editApiKey ?? "").Trim();
             if (Plugin.AiModel != null) Plugin.AiModel.Value = (editModel ?? "").Trim();
+            if (Plugin.AiContextChatCount != null) Plugin.AiContextChatCount.Value = editContextChatCount;
+            if (Plugin.AiContextMemoryCount != null) Plugin.AiContextMemoryCount.Value = editContextMemoryCount;
             if (Plugin.JudgeEnabled != null) Plugin.JudgeEnabled.Value = editJudgeEnabled;
             if (Plugin.JudgeVisionEnabled != null) Plugin.JudgeVisionEnabled.Value = editJudgeVision;
             if (Plugin.JudgeApiUrl != null) Plugin.JudgeApiUrl.Value = (editJudgeUrl ?? "").Trim();

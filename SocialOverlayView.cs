@@ -33,6 +33,8 @@ namespace NpcSocial
         private TextMeshProUGUI meSubText;
         private Button bellBtn;
         private TextMeshProUGUI bellLabel;
+        private Button pauseBtn;
+        private TextMeshProUGUI pauseLabel;
 
         private readonly List<Button> tabButtons = new List<Button>();
         private readonly List<TextMeshProUGUI> tabLabels = new List<TextMeshProUGUI>();
@@ -118,6 +120,8 @@ namespace NpcSocial
         private bool editEnableIntimateMode;
         private bool editEnableWitnessPosts;
         private bool editWitnessAutoMosaic;
+        private bool editUseVisualExposure = true;
+        private bool editPauseBackground;
         private bool confirmDemoteDynamic;
         private bool skylineBootRefreshed;
         private string editToggleKey = "J";
@@ -144,6 +148,8 @@ namespace NpcSocial
         private string editCustomPromptMode = "prepend";
         private bool editCustomPromptJudge = true;
         private bool editBlockGameShortcuts = true;
+        private int editContextChatCount = 40;
+        private int editContextMemoryCount = 24;
         private TMP_InputField cfgCustomPromptInput;
         private bool cfgInitialized;
 
@@ -489,10 +495,30 @@ namespace NpcSocial
             switchAppLabel = switchAppBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             meHandleText = UiKit.Text(topbar.transform, "真菜香", 19f, UiKit.Ink, TextAlignmentOptions.MidlineRight);
-            UiKit.Anchor(meHandleText.gameObject, new Vector2(0.42f, 0.48f), new Vector2(0.80f, 0.92f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(meHandleText.gameObject, new Vector2(0.42f, 0.48f), new Vector2(0.715f, 0.92f), Vector2.zero, Vector2.zero);
 
             meSubText = UiKit.Text(topbar.transform, "", 13f, UiKit.Muted, TextAlignmentOptions.MidlineRight);
-            UiKit.Anchor(meSubText.gameObject, new Vector2(0.42f, 0.10f), new Vector2(0.80f, 0.50f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(meSubText.gameObject, new Vector2(0.42f, 0.10f), new Vector2(0.715f, 0.50f), Vector2.zero, Vector2.zero);
+
+            pauseBtn = UiKit.BorderButton(topbar.transform, "免打扰", 13f, UiKit.Card, UiKit.Line, UiKit.Muted, delegate
+            {
+                bool nextPaused = !(Plugin.PauseBackgroundEvents != null && Plugin.PauseBackgroundEvents.Value);
+                if (Plugin.PauseBackgroundEvents != null) Plugin.PauseBackgroundEvents.Value = nextPaused;
+                editPauseBackground = nextPaused;
+                try
+                {
+                    if (Plugin.PluginConfig != null) Plugin.PluginConfig.Save();
+                }
+                catch
+                {
+                }
+                ShowToast(nextPaused
+                    ? "已开启免打扰：已暂停主动私信、偶遇、自动刷帖与路人偷拍"
+                    : "已恢复后台活动（主动私信/偶遇/自动刷帖/路人偷拍）");
+                RefreshAll();
+            });
+            UiKit.Anchor(pauseBtn.gameObject, new Vector2(0.725f, 0.20f), new Vector2(0.820f, 0.80f), Vector2.zero, Vector2.zero);
+            pauseLabel = pauseBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             bellBtn = UiKit.BorderButton(topbar.transform, "通知", 14f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
             {
@@ -506,11 +532,11 @@ namespace NpcSocial
                 SocialStore.MarkNotificationsRead(activeChannel);
                 RefreshAll();
             });
-            UiKit.Anchor(bellBtn.gameObject, new Vector2(0.815f, 0.20f), new Vector2(0.915f, 0.80f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(bellBtn.gameObject, new Vector2(0.830f, 0.20f), new Vector2(0.918f, 0.80f), Vector2.zero, Vector2.zero);
             bellLabel = bellBtn.GetComponentInChildren<TextMeshProUGUI>();
 
             Button closeBtn = UiKit.BorderButton(topbar.transform, "×", 22f, UiKit.Card, UiKit.Line, UiKit.Ink, Close);
-            UiKit.Anchor(closeBtn.gameObject, new Vector2(0.925f, 0.20f), new Vector2(0.985f, 0.80f), Vector2.zero, Vector2.zero);
+            UiKit.Anchor(closeBtn.gameObject, new Vector2(0.928f, 0.20f), new Vector2(0.985f, 0.80f), Vector2.zero, Vector2.zero);
 
             // Tabs (.tabs)
             GameObject tabsBar = UiKit.Panel(appShell.transform, "TabsBar", UiKit.TopbarBg);
@@ -676,7 +702,8 @@ namespace NpcSocial
             noticeText = "";
             confirmDemoteDynamic = false;
             RefreshAll();
-            if (activeChannel == "online" && !skylineBootRefreshed && (Plugin.AutoAmbientFeed == null || Plugin.AutoAmbientFeed.Value))
+            bool bgPaused = Plugin.PauseBackgroundEvents != null && Plugin.PauseBackgroundEvents.Value;
+            if (activeChannel == "online" && !skylineBootRefreshed && !bgPaused && (Plugin.AutoAmbientFeed == null || Plugin.AutoAmbientFeed.Value))
             {
                 skylineBootRefreshed = true;
                 List<SocialPost> existingOnline = SocialStore.SnapshotPosts("online");
@@ -735,12 +762,24 @@ namespace NpcSocial
             {
                 meHandleText.text = isOnline ? "M-chan" : "真菜香";
             }
+            bool paused = Plugin.PauseBackgroundEvents != null && Plugin.PauseBackgroundEvents.Value;
             if (meSubText != null)
             {
                 string stageDisplay = StageNames.Display(PlayerData.stage.ToString());
                 string timeLabel = PlayerData.isdaytime ? "白天" : "夜晚";
                 string aiLabel = ChatService.IsConfigured() ? "AI 已连接" : "本地测试";
-                meSubText.text = stageDisplay + " · " + timeLabel + " · " + aiLabel;
+                meSubText.text = stageDisplay + " · " + timeLabel + " · " + aiLabel + (paused ? " · 免打扰" : "");
+            }
+            if (pauseBtn != null)
+            {
+                pauseBtn.GetComponent<Image>().color = paused ? UiKit.Pink : UiKit.Line;
+                Transform innerP = pauseBtn.transform.Find("Inner");
+                if (innerP != null) innerP.GetComponent<Image>().color = paused ? UiKit.Card2 : UiKit.Card;
+            }
+            if (pauseLabel != null)
+            {
+                pauseLabel.text = paused ? "已暂停" : "免打扰";
+                pauseLabel.color = paused ? UiKit.Ink : UiKit.Muted;
             }
             if (bellLabel != null)
             {

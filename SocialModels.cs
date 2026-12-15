@@ -134,9 +134,9 @@ namespace NpcSocial
             if (string.IsNullOrWhiteSpace(text)) return;
             if (Memory == null) Memory = new List<string>();
             string clean = text.Trim();
-            if (clean.Length > 140) clean = clean.Substring(0, 140);
+            if (clean.Length > 200) clean = clean.Substring(0, 200);
             Memory.Add(clean);
-            while (Memory.Count > 24)
+            while (Memory.Count > 60)
             {
                 Memory.RemoveAt(0);
             }

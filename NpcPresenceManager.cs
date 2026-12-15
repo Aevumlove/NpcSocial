@@ -813,12 +813,14 @@ namespace NpcSocial
             {
                 bool watched = PlayerData.iswatched;
                 bool exposed = ExposureHelper.IsPlayerActuallyExposed();
+                VisualExposureSnapshot ve = VisualExposureBridge.GetSnapshot();
 
                 Vector3 playerPos = PlayerData.position;
                 GameObject selfGo = (activeNpc != null && activeNpc.npc != null) ? activeNpc.npc.GameObject : null;
                 Vector3 selfPos = selfGo != null ? selfGo.transform.position : Vector3.zero;
                 float bestOtherD2 = 999999f;
                 bool anyOtherWatching = false;
+                bool anyOtherVeSeeing = false;
 
                 if (NpcManager.Instance != null && NpcManager.Instance.ExistNpcList != null)
                 {
@@ -843,9 +845,32 @@ namespace NpcSocial
                             {
                                 anyOtherWatching = true;
                             }
+                            if (ve.Active && VisualExposureBridge.IsNpcVisuallySeeingPlayer(nc, 2.5f))
+                            {
+                                anyOtherWatching = true;
+                                anyOtherVeSeeing = true;
+                            }
                         }
                         catch
                         {
+                        }
+                    }
+                }
+
+                bool veOtherSeeing = false;
+                if (ve.Active && ve.SeeingAny)
+                {
+                    veOtherSeeing = anyOtherVeSeeing
+                        || ve.SeeingNpcCount >= 2
+                        || (ve.SeeingNpcCount == 1 && (activeNpc == null || activeNpc.npc == null || !VisualExposureBridge.IsNpcVisuallySeeingPlayer(activeNpc.npc, 2.5f)));
+                    if (veOtherSeeing)
+                    {
+                        anyOtherWatching = true;
+                        exposed = true;
+                        if (ve.NearestSeeingNpcDistance > 0.1f)
+                        {
+                            float veD2 = ve.NearestSeeingNpcDistance * ve.NearestSeeingNpcDistance;
+                            if (veD2 < bestOtherD2) bestOtherD2 = veD2;
                         }
                     }
                 }
@@ -856,7 +881,15 @@ namespace NpcSocial
 
                 if (tier == 2)
                 {
-                    LookoutStatusText = (watched || anyOtherWatching) ? "有人看过来！" : "有人靠近！";
+                    if (veOtherSeeing)
+                    {
+                        string veParts = ve.DescribeVisibleParts();
+                        LookoutStatusText = "已被视觉发现（" + (string.IsNullOrEmpty(veParts) ? "露出" : veParts) + "）！";
+                    }
+                    else
+                    {
+                        LookoutStatusText = (watched || anyOtherWatching) ? "有人看过来！" : "有人靠近！";
+                    }
                     if (tierEscalated || (lookoutAlertCooldown <= 0f && (exposed || watched || anyOtherWatching)))
                     {
                         lookoutAlertCooldown = 14f;
@@ -918,7 +951,8 @@ namespace NpcSocial
 
             if (ActiveDareType == "expose_hold")
             {
-                bool exposed = ExposureHelper.IsPlayerActuallyExposed();
+                VisualExposureSnapshot ve = VisualExposureBridge.GetSnapshot();
+                bool exposed = ExposureHelper.IsPlayerActuallyExposed() || (ve.Active && ve.SeeingAny);
                 if (d2 < 144f && exposed)
                 {
                     DareProgress += dt;
@@ -979,10 +1013,32 @@ namespace NpcSocial
 
             try
             {
-                if (!ExposureHelper.IsPlayerActuallyExposed()) return;
+                VisualExposureSnapshot ve = VisualExposureBridge.GetSnapshot();
+                bool veSeeingCompanion = false;
+                if (ve.Active && activeNpc != null && activeNpc.npc != null)
+                {
+                    if (VisualExposureBridge.IsNpcVisuallySeeingPlayer(activeNpc.npc, 2.5f))
+                    {
+                        veSeeingCompanion = true;
+                    }
+                    else if (VisualExposureBridge.WasNpcRecentlyChecked(activeNpc.npc, 3.0f) && !ve.SeeingAny)
+                    {
+                        return;
+                    }
+                }
 
-                ExposedParts eff = ExposureHelper.GetEffectiveExposedParts();
-                string partStr = eff != ExposedParts.None ? eff.ToString() : "露出";
+                if (!veSeeingCompanion && !ExposureHelper.IsPlayerActuallyExposed()) return;
+
+                string partStr;
+                if (veSeeingCompanion && !string.IsNullOrEmpty(ve.DescribeVisibleParts()))
+                {
+                    partStr = ve.DescribeVisibleParts();
+                }
+                else
+                {
+                    ExposedParts eff = ExposureHelper.GetEffectiveExposedParts();
+                    partStr = eff != ExposedParts.None ? eff.ToString() : "露出";
+                }
                 caughtExposedCooldown = 90f;
                 string stageDisplay = StageNames.Display(PlayerData.stage.ToString());
                 ChatService.TriggerCaughtExposedEvent(

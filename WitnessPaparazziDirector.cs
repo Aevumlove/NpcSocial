@@ -93,7 +93,8 @@ namespace NpcSocial
 
         public static void Tick(float dt)
         {
-            if (Plugin.EnableWitnessPosts != null && !Plugin.EnableWitnessPosts.Value)
+            if ((Plugin.EnableWitnessPosts != null && !Plugin.EnableWitnessPosts.Value)
+                || (Plugin.PauseBackgroundEvents != null && Plugin.PauseBackgroundEvents.Value))
             {
                 watchedExposureTimer = 0f;
                 return;
@@ -129,15 +130,31 @@ namespace NpcSocial
                     return;
                 }
 
-                ExposedParts effExposed = ExposureHelper.GetEffectiveExposedParts();
-                exposed = ExposureHelper.IsPlayerActuallyExposed();
-                watchedOrNoticed = PlayerData.iswatched
-                    || (NpcManager.Instance != null
-                        && (NpcManager.Instance.IsWatchingStranger
-                            || NpcManager.Instance.IsSomeOnePlayerFound
-                            || NpcManager.Instance.IsRiseStrange));
+                VisualExposureSnapshot ve = VisualExposureBridge.GetSnapshot();
+                if (ve.Active)
+                {
+                    if (!ve.SeeingAny)
+                    {
+                        watchedExposureTimer = Math.Max(0f, watchedExposureTimer - dt * 0.5f);
+                        return;
+                    }
+                    exposed = true;
+                    watchedOrNoticed = true;
+                    string veParts = ve.DescribeVisibleParts();
+                    exposedPart = !string.IsNullOrEmpty(veParts) ? veParts : "露出";
+                }
+                else
+                {
+                    ExposedParts effExposed = ExposureHelper.GetEffectiveExposedParts();
+                    exposed = ExposureHelper.IsPlayerActuallyExposed();
+                    watchedOrNoticed = PlayerData.iswatched
+                        || (NpcManager.Instance != null
+                            && (NpcManager.Instance.IsWatchingStranger
+                                || NpcManager.Instance.IsSomeOnePlayerFound
+                                || NpcManager.Instance.IsRiseStrange));
+                    exposedPart = effExposed != ExposedParts.None ? effExposed.ToString() : "露出";
+                }
                 masked = PlayerData.IsActiveEyeMask();
-                exposedPart = effExposed != ExposedParts.None ? effExposed.ToString() : "露出";
             }
             catch
             {
@@ -290,6 +307,8 @@ namespace NpcSocial
             bool hasActiveCompanion = false;
             Vector3 companionPos = Vector3.zero;
             try { hasActiveCompanion = NpcPresenceManager.TryGetActiveNpcPos(out companionPos); } catch { }
+            VisualExposureSnapshot ve = VisualExposureBridge.GetSnapshot();
+            bool bestIsVeSeeing = false;
 
             try
             {
@@ -314,7 +333,7 @@ namespace NpcSocial
                     float dx = p.x - playerPos.x;
                     float dz = p.z - playerPos.z;
                     float d2 = dx * dx + dz * dz;
-                    if (d2 < 2.25f || d2 >= bestD2) continue;
+                    if (d2 < 2.25f || d2 > 484f) continue;
 
                     bool noticing = false;
                     try
@@ -325,7 +344,22 @@ namespace NpcSocial
                     {
                         noticing = false;
                     }
-                    if (!noticing) continue;
+
+                    bool veSeeingThis = false;
+                    bool accepted = noticing;
+                    if (ve.Active)
+                    {
+                        veSeeingThis = VisualExposureBridge.IsNpcVisuallySeeingPlayer(npc, 2.5f);
+                        bool veNearMatch = ve.SeeingAny
+                            && ve.NearestSeeingNpcDistance > 0.2f
+                            && ve.NearestSeeingNpcDistance < 40f
+                            && Math.Abs((float)Math.Sqrt(d2) - ve.NearestSeeingNpcDistance) <= 1.8f;
+                        accepted = veSeeingThis || veNearMatch || noticing;
+                    }
+                    if (!accepted) continue;
+
+                    if (bestIsVeSeeing && !veSeeingThis) continue;
+                    if (!(veSeeingThis && !bestIsVeSeeing) && d2 >= bestD2) continue;
 
                     Vector3 eyePos = new Vector3(p.x, p.y + 1.52f, p.z);
                     try
@@ -339,6 +373,7 @@ namespace NpcSocial
 
                     bestD2 = d2;
                     bestPos = p;
+                    bestIsVeSeeing = veSeeingThis;
                     found = true;
                     try
                     {

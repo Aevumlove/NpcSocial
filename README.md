@@ -1,6 +1,6 @@
 **English** | [简体中文](README_zh.md)
 
-# NpcSocial (`v0.1.3`)
+# NpcSocial (`v0.1.4`)
 
 An in-game **dual-identity AI social platform + 3D physical NPC interaction** mod for *Secret Flasher Manaka* (`BepInEx 6 IL2CPP`).
 
@@ -24,7 +24,18 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
 
 ---
 
-## Changelog (`v0.1.3`)
+- **AI Cost Reference**: Continuous 1-week high-frequency testing (chat, async judging, vision recognition, ambient posts) cost only **~¥0.28 RMB total** (~$0.04 USD). Free cloud tiers (e.g., Zhipu `glm-4-flash` / `glm-4.7-flash`) and local Ollama work out of the box at ¥0 cost, and the built-in **Do-Not-Disturb** topbar toggle pauses all background AI calls on demand.
+
+---
+
+## Changelog (`v0.1.4`)
+
+- **One-click Do-Not-Disturb / Pause Background mode (`PauseBackgroundEvents`)**: Persistent toggle in the topbar & Settings that pauses ambient encounters, proactive DMs, scheduled feed generation, and passerby witness snapshots (zero background unread spam or token usage while manual actions remain available).
+- **Soft integration with `SfmFix.VisualExposure`**: Zero-dependency reflection bridge (`VisualExposureBridge.cs`) automatically detects `SfmFix.VisualExposure.dll` and feeds real visual ray/pixel exposure into witness candid shots, lookout alerts, dares, and companion exposure checks (toggleable in Settings).
+- **Expanded NPC memory & conversation context + 3 presets**: Raised contact memory cap to 60 entries (200 chars each), DM storage to 300 messages, room storage to 240 messages; expanded default 1v1 context to 24 memories + 40 chat messages (switchable in Settings up to 60 memories / 100 messages) and injected the last 20 room messages + speaker memory into group chats.
+- **Thinking-model compatibility & usage stats**: Automatically disables `thinking` for Zhipu `bigmodel.cn` / `glm-4.5~4.7` models, strips `<think>...</think>` blocks, enlarges test `max_tokens`, surfaces reasoning-truncation errors, and tracks live session request/token counts in Settings.
+
+### Previous (`v0.1.3`)
 
 - **Fixed close button (`×`) camera/cursor lock**: Tracked whether opening the overlay closed the vanilla in-game menu and forced cursor re-lock/hide on close.
 - **Fixed closed-coat / short-skirt exposure false positives**: Filtered out `SFM_custom_mission_v2`'s permanent standing `HipCrouch` flag and closed coat/hoodie coverings across lookout alerts and companion suspicion checks; lookout alerts now notify only on risk escalation or genuine recovery.
@@ -48,11 +59,12 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
   - `BepInEx 6 (Unity.IL2CPP)` — `be.788+` recommended
   - `SFM_custom_mission_v2.dll` (`v2.4.0`) — phone app entry point, fonts, and NPC/player helpers
 - **Optional Compatibility**:
+  - `SfmFix.VisualExposure.dll` — automatically linked via reflection when present for accurate visual line-of-sight & exposed-part detection
   - `PhotoMode.dll` & `CosplayAsCoat.dll` — suppressed while the NpcSocial UI is open so typing never triggers PhotoMode or undress hotkeys
 
 ---
 
-## Project Structure (22 `.cs` Source Files)
+## Project Structure (23 `.cs` Source Files)
 
 | File | Responsibility |
 |---|---|
@@ -66,6 +78,7 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
 | `WitnessPaparazziDirector.cs` | Public exposure passerby candid photography with `Physics.Raycast` occlusion checks |
 | `PhotoService.cs` | Off-screen virtual camera rendering and local PNG album storage |
 | `PhotoCameraDirector.cs` | `P`-key free camera controller (WASD, look, zoom, time-stop) |
+| `VisualExposureBridge.cs` | Zero-dependency reflection bridge to `SfmFix.VisualExposure` visual detection API |
 | `SocialApp.cs` | App button registration inside `SFM_custom_mission_v2` phone GUI |
 | `SocialOverlay.cs` | Overlay open/close lifecycle, cursor lock/visibility preservation, and anti-bleed input grace window |
 | `SocialOverlayView.cs` | Main shell, top bar, home screen, input focus detection, and global key handling |

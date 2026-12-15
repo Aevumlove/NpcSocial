@@ -19,6 +19,11 @@ namespace NpcSocial
 
         public static void Tick(float dt)
         {
+            if (Plugin.PauseBackgroundEvents != null && Plugin.PauseBackgroundEvents.Value)
+            {
+                return;
+            }
+
             StageType stage;
             bool gameover;
             try

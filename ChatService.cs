@@ -28,10 +28,51 @@ namespace NpcSocial
         private static readonly System.Random Rng = new System.Random();
         private static readonly HashSet<string> BusyIds = new HashSet<string>();
         private static readonly object BusySync = new object();
+        private static readonly object UsageSync = new object();
+        private static int sessionRequestCount;
+        private static long sessionPromptTokens;
+        private static long sessionCompletionTokens;
 
         private static string cachedPromptFilePath = "";
         private static string cachedPromptFileText = "";
         public static string LastAiErrorSummary { get; private set; }
+
+        public static string GetSessionUsageSummary()
+        {
+            int req;
+            long pt;
+            long ct;
+            lock (UsageSync)
+            {
+                req = sessionRequestCount;
+                pt = sessionPromptTokens;
+                ct = sessionCompletionTokens;
+            }
+            if (req <= 0)
+            {
+                return "本次运行尚未调用 AI";
+            }
+            long total = pt + ct;
+            return "本次运行 AI 调用 " + req + " 次 · 累计 " + total + " tokens（输入 " + pt + " / 输出 " + ct + "）";
+        }
+
+        private static long ReadLong(JsonElement root, string name)
+        {
+            JsonElement el;
+            if (!root.TryGetProperty(name, out el)) return 0L;
+            if (el.ValueKind == JsonValueKind.Number)
+            {
+                long v;
+                if (el.TryGetInt64(out v)) return v;
+                return (long)el.GetDouble();
+            }
+            if (el.ValueKind == JsonValueKind.String)
+            {
+                long p;
+                if (long.TryParse(el.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out p)) return p;
+            }
+            return 0L;
+        }
 
         public static string CustomPromptFilePath
         {
@@ -2692,6 +2733,32 @@ namespace NpcSocial
             NpcContact speakerNpc = SocialStore.ContactByName(speaker);
             AmbientAccount ambSpeaker = speakerNpc == null ? SocialStore.AmbientByName(speaker) : null;
 
+            StringBuilder roomCtxSb = new StringBuilder();
+            lock (SocialStore.Sync)
+            {
+                if (speakerNpc != null && speakerNpc.Memory != null && speakerNpc.Memory.Count > 0)
+                {
+                    roomCtxSb.AppendLine("你的长期记忆：");
+                    int ms = Math.Max(0, speakerNpc.Memory.Count - 10);
+                    for (int i = ms; i < speakerNpc.Memory.Count; i++)
+                    {
+                        roomCtxSb.AppendLine("- " + speakerNpc.Memory[i]);
+                    }
+                }
+                if (room.Messages != null && room.Messages.Count > 0)
+                {
+                    roomCtxSb.AppendLine("最近群聊记录：");
+                    int rs = Math.Max(0, room.Messages.Count - 20);
+                    for (int i = rs; i < room.Messages.Count; i++)
+                    {
+                        SocialRoomMessage rm = room.Messages[i];
+                        string imgNote = string.IsNullOrEmpty(rm.ImageDesc) ? "" : (" [附图: " + Short(rm.ImageDesc, 48) + "]");
+                        roomCtxSb.AppendLine(rm.From + ": " + rm.Text + imgNote);
+                    }
+                }
+            }
+            string roomCtx = roomCtxSb.ToString();
+
             Task.Run(async delegate
             {
                 string reply = null;
@@ -2716,9 +2783,10 @@ namespace NpcSocial
                                 + "「" + room.Name + "」里的群友「" + speaker + "」（当前玩家群内昵称：" + (room.Channel == "online" ? "M-chan" : "真菜香")
                                 + "）。请用 1-2 句自然简短的中文群聊口吻发言，不要加自己名字前缀。";
                         }
-                        string userPrompt = playerText != null
+                        string roomInstruction = playerText != null
                             ? ("在群聊「" + room.Name + "」里，" + playerName + " 刚说了：「" + playerText + "」。请以 " + speaker + " 的口吻在群里接 1 句自然的话。")
                             : ("在群聊「" + room.Name + "」里，请你以 " + speaker + " 的口吻随口发 1 句符合群聊主题的消息。");
+                        string userPrompt = string.IsNullOrEmpty(roomCtx) ? roomInstruction : (roomCtx + "\n" + roomInstruction);
                         string raw = await CallOpenAiAsync(sysPrompt, userPrompt, 360);
                         reply = CleanWriterText(raw, speaker);
                         usedAi = !string.IsNullOrWhiteSpace(reply);
@@ -2785,7 +2853,7 @@ namespace NpcSocial
                             Unix = SocialStore.NowUnix(),
                             FromMe = false
                         });
-                        while (room.Messages.Count > 100)
+                        while (room.Messages.Count > 240)
                         {
                             room.Messages.RemoveAt(0);
                         }
@@ -2817,9 +2885,9 @@ namespace NpcSocial
                 string msg;
                 try
                 {
-                    string raw = await CallOpenAiAsync("Reply with OK.", "ping", 16);
+                    string raw = await CallOpenAiAsync("Reply with OK.", "ping", 128);
                     ok = !string.IsNullOrWhiteSpace(raw);
-                    msg = ok ? ("写手接口正常（" + model + "）") : "写手接口返回为空";
+                    msg = ok ? ("写手接口正常（" + model + "）") : ("写手接口返回为空" + (string.IsNullOrEmpty(LastAiErrorSummary) ? "" : ("：" + LastAiErrorSummary)));
                 }
                 catch (Exception e)
                 {
@@ -2850,9 +2918,10 @@ namespace NpcSocial
                 string msg;
                 try
                 {
-                    string raw = await CallJudgeAsync("Strictly output one JSON object: {\"ok\":true}", "test", 32);
+                    string raw = await CallJudgeAsync("Strictly output one JSON object: {\"ok\":true}", "test", 160);
                     ok = !string.IsNullOrWhiteSpace(raw) && raw.IndexOf('{') >= 0;
-                    msg = ok ? ("裁判接口正常（" + model + "）") : ("裁判返回异常（" + Short(raw, 28) + "）");
+                    string detail = !string.IsNullOrWhiteSpace(raw) ? Short(raw, 28) : (!string.IsNullOrEmpty(LastAiErrorSummary) ? LastAiErrorSummary : "返回为空");
+                    msg = ok ? ("裁判接口正常（" + model + "）") : ("裁判返回异常（" + detail + "）");
                 }
                 catch (Exception e)
                 {
@@ -2924,7 +2993,7 @@ namespace NpcSocial
 
                 msgObj.RelationNote = relationNote;
                 contact.Chat.Add(msgObj);
-                while (contact.Chat.Count > 120)
+                while (contact.Chat.Count > 300)
                 {
                     contact.Chat.RemoveAt(0);
                 }
@@ -2966,7 +3035,7 @@ namespace NpcSocial
             if (clean.Length < 4) return;
             if (contact.Memory != null && contact.Memory.Count > 0)
             {
-                int checkStart = Math.Max(0, contact.Memory.Count - 4);
+                int checkStart = Math.Max(0, contact.Memory.Count - 12);
                 for (int i = checkStart; i < contact.Memory.Count; i++)
                 {
                     string prev = contact.Memory[i];
@@ -3005,7 +3074,7 @@ namespace NpcSocial
                 if (contact.Memory != null && contact.Memory.Count > 0)
                 {
                     ctx.AppendLine("已有近期记忆：");
-                    int mStart = Math.Max(0, contact.Memory.Count - 4);
+                    int mStart = Math.Max(0, contact.Memory.Count - 12);
                     for (int i = mStart; i < contact.Memory.Count; i++)
                     {
                         ctx.AppendLine("- " + contact.Memory[i]);
@@ -3014,7 +3083,7 @@ namespace NpcSocial
                 if (contact.Chat != null && contact.Chat.Count > 0)
                 {
                     ctx.AppendLine("最近对话上下文：");
-                    int cStart = Math.Max(0, contact.Chat.Count - 6);
+                    int cStart = Math.Max(0, contact.Chat.Count - 14);
                     for (int i = cStart; i < contact.Chat.Count; i++)
                     {
                         SocialChatMessage m = contact.Chat[i];
@@ -3418,13 +3487,16 @@ namespace NpcSocial
 
         private static string BuildUserPrompt(NpcContact c, string instruction)
         {
+            int memLimit = Plugin.AiContextMemoryCount != null ? Math.Max(6, Math.Min(60, Plugin.AiContextMemoryCount.Value)) : 24;
+            int chatLimit = Plugin.AiContextChatCount != null ? Math.Max(10, Math.Min(120, Plugin.AiContextChatCount.Value)) : 40;
+
             StringBuilder sb = new StringBuilder();
             lock (SocialStore.Sync)
             {
                 if (c.Memory != null && c.Memory.Count > 0)
                 {
-                    sb.AppendLine("你的近期记忆：");
-                    int start = Math.Max(0, c.Memory.Count - 8);
+                    sb.AppendLine("你的近期与长期记忆：");
+                    int start = Math.Max(0, c.Memory.Count - memLimit);
                     for (int i = start; i < c.Memory.Count; i++)
                     {
                         sb.AppendLine("- " + c.Memory[i]);
@@ -3433,13 +3505,14 @@ namespace NpcSocial
                 if (c.Chat != null && c.Chat.Count > 0)
                 {
                     sb.AppendLine("最近聊天记录：");
-                    int start = Math.Max(0, c.Chat.Count - 16);
+                    int start = Math.Max(0, c.Chat.Count - chatLimit);
                     for (int i = start; i < c.Chat.Count; i++)
                     {
                         SocialChatMessage m = c.Chat[i];
                         string who = m.FromMe ? (c.Channel == "local" ? "真菜香" : "M-chan") : c.Name;
+                        string quoteNote = string.IsNullOrEmpty(m.ReplyToText) ? "" : (" [回复: " + Short(m.ReplyToText, 36) + "]");
                         string imgNote = string.IsNullOrEmpty(m.ImageDesc) ? "" : (" [附图: " + m.ImageDesc + "]");
-                        sb.AppendLine(who + ": " + m.Text + imgNote);
+                        sb.AppendLine(who + ": " + m.Text + quoteNote + imgNote);
                     }
                 }
             }
@@ -3474,12 +3547,53 @@ namespace NpcSocial
             return await CallEndpointAsync(url, apiKey, model, temp, timeoutSec, systemPrompt, userContent, maxTokens);
         }
 
+        private static string StripThinkBlocks(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            string s = text;
+            while (true)
+            {
+                int start = s.IndexOf("<think>", StringComparison.OrdinalIgnoreCase);
+                if (start < 0) break;
+                int end = s.IndexOf("</think>", start + 7, StringComparison.OrdinalIgnoreCase);
+                if (end < 0)
+                {
+                    s = s.Substring(0, start);
+                    break;
+                }
+                s = s.Substring(0, start) + s.Substring(end + 8);
+            }
+            return s.Trim();
+        }
+
         private static async Task<string> CallEndpointAsync(string url, string apiKey, string model, float temp, int timeoutSec, string systemPrompt, object userContent, int maxTokens)
         {
+            bool isBigModel = !string.IsNullOrEmpty(url) && url.IndexOf("bigmodel.cn", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool isGlmThink = !string.IsNullOrEmpty(model) && (
+                model.StartsWith("glm-4.5", StringComparison.OrdinalIgnoreCase)
+                || model.StartsWith("glm-4.6", StringComparison.OrdinalIgnoreCase)
+                || model.StartsWith("glm-4.7", StringComparison.OrdinalIgnoreCase)
+                || model.StartsWith("glm-z1", StringComparison.OrdinalIgnoreCase));
+            string reqModel = model ?? "";
+            float reqTemp = temp;
+            if (isBigModel)
+            {
+                if (reqModel.StartsWith("glm", StringComparison.OrdinalIgnoreCase))
+                {
+                    reqModel = reqModel.ToLowerInvariant();
+                }
+                if (reqTemp < 0.01f) reqTemp = 0.01f;
+                if (reqTemp > 0.99f) reqTemp = 0.99f;
+            }
+
             Dictionary<string, object> payload = new Dictionary<string, object>();
-            payload["model"] = model;
-            payload["temperature"] = temp;
+            payload["model"] = reqModel;
+            payload["temperature"] = reqTemp;
             payload["max_tokens"] = maxTokens;
+            if (isBigModel || isGlmThink)
+            {
+                payload["thinking"] = new Dictionary<string, object> { { "type", "disabled" } };
+            }
             payload["messages"] = new object[]
             {
                 new Dictionary<string, object> { { "role", "system" }, { "content", systemPrompt } },
@@ -3508,6 +3622,20 @@ namespace NpcSocial
                         using (JsonDocument doc = JsonDocument.Parse(respText))
                         {
                             JsonElement root = doc.RootElement;
+                            long uPrompt = 0L;
+                            long uComp = 0L;
+                            JsonElement usageEl;
+                            if (root.TryGetProperty("usage", out usageEl) && usageEl.ValueKind == JsonValueKind.Object)
+                            {
+                                uPrompt = ReadLong(usageEl, "prompt_tokens");
+                                uComp = ReadLong(usageEl, "completion_tokens");
+                            }
+                            lock (UsageSync)
+                            {
+                                sessionRequestCount++;
+                                sessionPromptTokens += Math.Max(0L, uPrompt);
+                                sessionCompletionTokens += Math.Max(0L, uComp);
+                            }
                             JsonElement choices;
                             if (root.TryGetProperty("choices", out choices) && choices.ValueKind == JsonValueKind.Array && choices.GetArrayLength() > 0)
                             {
@@ -3516,26 +3644,43 @@ namespace NpcSocial
                                 JsonElement msg;
                                 JsonElement content;
                                 string extracted = "";
-                                if (first.TryGetProperty("message", out msg) && msg.TryGetProperty("content", out content))
+                                bool hasReasoningOnly = false;
+                                if (first.TryGetProperty("message", out msg))
                                 {
-                                    if (content.ValueKind == JsonValueKind.String)
+                                    if (msg.TryGetProperty("content", out content))
                                     {
-                                        extracted = content.GetString() ?? "";
-                                    }
-                                    else if (content.ValueKind == JsonValueKind.Array)
-                                    {
-                                        StringBuilder cb = new StringBuilder();
-                                        foreach (JsonElement part in content.EnumerateArray())
+                                        if (content.ValueKind == JsonValueKind.String)
                                         {
-                                            string pt = ReadString(part, "text");
-                                            if (!string.IsNullOrEmpty(pt)) cb.Append(pt);
+                                            extracted = content.GetString() ?? "";
                                         }
-                                        extracted = cb.ToString();
+                                        else if (content.ValueKind == JsonValueKind.Array)
+                                        {
+                                            StringBuilder cb = new StringBuilder();
+                                            foreach (JsonElement part in content.EnumerateArray())
+                                            {
+                                                string pt = ReadString(part, "text");
+                                                if (!string.IsNullOrEmpty(pt)) cb.Append(pt);
+                                            }
+                                            extracted = cb.ToString();
+                                        }
+                                    }
+                                    extracted = StripThinkBlocks(extracted);
+                                    if (string.IsNullOrWhiteSpace(extracted))
+                                    {
+                                        string reasoning = ReadString(msg, "reasoning_content");
+                                        if (!string.IsNullOrWhiteSpace(reasoning))
+                                        {
+                                            hasReasoningOnly = true;
+                                        }
                                     }
                                 }
                                 if (string.IsNullOrWhiteSpace(extracted))
                                 {
-                                    if (string.Equals(finishReason, "content_filter", StringComparison.OrdinalIgnoreCase)
+                                    if (hasReasoningOnly)
+                                    {
+                                        LastAiErrorSummary = "模型仅输出了思考过程（请调大上限或关闭思考模式）";
+                                    }
+                                    else if (string.Equals(finishReason, "content_filter", StringComparison.OrdinalIgnoreCase)
                                         || string.Equals(finishReason, "SAFETY", StringComparison.OrdinalIgnoreCase))
                                     {
                                         LastAiErrorSummary = "内容被接口安全过滤拦截";

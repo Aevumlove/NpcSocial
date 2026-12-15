@@ -112,6 +112,7 @@ $sources = @(
     'UiKit.cs',
     'PhotoService.cs',
     'PhotoCameraDirector.cs',
+    'VisualExposureBridge.cs',
     'ChatService.cs',
     'NpcPresenceManager.cs',
     'NpcBeaconHud.cs',

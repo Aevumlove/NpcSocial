@@ -10,7 +10,7 @@ using SFM_custom_mission_v2.UI;
 
 namespace NpcSocial
 {
-    [BepInPlugin("NpcSocial", "NpcSocial", "0.1.3")]
+    [BepInPlugin("NpcSocial", "NpcSocial", "0.1.4")]
     [BepInDependency("SFM_custom_mission_v2", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("PhotoMode", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BasePlugin
@@ -30,12 +30,16 @@ namespace NpcSocial
         internal static ConfigEntry<bool> EnableIntimateMode;
         internal static ConfigEntry<bool> EnableWitnessPosts;
         internal static ConfigEntry<bool> WitnessAutoMosaicFace;
+        internal static ConfigEntry<bool> UseVisualExposureBridge;
+        internal static ConfigEntry<bool> PauseBackgroundEvents;
         internal static ConfigEntry<bool> AiEnabled;
         internal static ConfigEntry<string> AiApiUrl;
         internal static ConfigEntry<string> AiApiKey;
         internal static ConfigEntry<string> AiModel;
         internal static ConfigEntry<float> AiTemperature;
         internal static ConfigEntry<int> AiTimeoutSeconds;
+        internal static ConfigEntry<int> AiContextChatCount;
+        internal static ConfigEntry<int> AiContextMemoryCount;
         internal static ConfigEntry<bool> JudgeEnabled;
         internal static ConfigEntry<string> JudgeApiUrl;
         internal static ConfigEntry<string> JudgeApiKey;
@@ -124,6 +128,18 @@ namespace NpcSocial
                 false,
                 "路人偷拍发布到 Skyline 时自动对主角面部打马赛克（开启后视为未露脸、不涨现实熟人怀疑度）。");
 
+            UseVisualExposureBridge = base.Config.Bind<bool>(
+                "Gameplay",
+                "UseVisualExposureBridge",
+                true,
+                "检测到工坊视觉判定插件（SfmFix.VisualExposure）时，优先联动其真实视觉视线与部位判定（路人偷拍/望风/现场挑战）。");
+
+            PauseBackgroundEvents = base.Config.Bind<bool>(
+                "Gameplay",
+                "PauseBackgroundEvents",
+                false,
+                "开启免打扰模式：暂停后台主动私信、随机偶遇、自动刷动态与路人偷拍（零后台 AI 消耗，重启保持状态，手动操作不受影响）。");
+
             AiEnabled = base.Config.Bind<bool>(
                 "AI",
                 "Enabled",
@@ -159,6 +175,18 @@ namespace NpcSocial
                 "TimeoutSeconds",
                 45,
                 "AI 请求超时时间（秒）。");
+
+            AiContextChatCount = base.Config.Bind<int>(
+                "AI",
+                "ContextChatMessages",
+                40,
+                "1v1 对话时发送给 AI 的最近聊天记录条数（建议 20~100，默认 40）。");
+
+            AiContextMemoryCount = base.Config.Bind<int>(
+                "AI",
+                "ContextMemoryEntries",
+                24,
+                "1v1 对话时注入给 AI 的长期记忆条数（建议 10~60，默认 24）。");
 
             JudgeEnabled = base.Config.Bind<bool>(
                 "AI_Judge",
