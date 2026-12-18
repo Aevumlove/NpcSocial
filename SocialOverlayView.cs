@@ -23,6 +23,10 @@ namespace NpcSocial
         private TextMeshProUGUI homeMsgBadge;
         private TextMeshProUGUI homeAlbumBadge;
         private TextMeshProUGUI homeGameLocText;
+        private TextMeshProUGUI homeTitleText;
+        private TextMeshProUGUI homeAlbumAvText;
+        private TextMeshProUGUI homeAlbumTitleText;
+        private TextMeshProUGUI homeHintText;
         private TextMeshProUGUI taskbarTimeText;
 
         // Topbar & navigation
@@ -327,7 +331,7 @@ namespace NpcSocial
                 if (activeChannel == "online" && photo.IsNsfw) composerNsfw = true;
             }
             RefreshAll();
-            if (photo != null) ShowToast("已加入配图（" + draftExtraPhotos.Count + "/4）");
+            if (photo != null) ShowToast(L.T("已加入配图（", "Photo attached (") + draftExtraPhotos.Count + "/4" + L.T("）", ")"));
         }
 
         public void OpenRoomById(string roomId)
@@ -477,7 +481,7 @@ namespace NpcSocial
             topLine.GetComponent<Image>().raycastTarget = false;
             UiKit.Anchor(topLine, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 1.5f));
 
-            Button homeBtn = UiKit.BorderButton(topbar.transform, "主", 18f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
+            Button homeBtn = UiKit.BorderButton(topbar.transform, L.T("主", "OS"), 18f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
             {
                 homeVisible = true;
                 RefreshAll();
@@ -487,20 +491,20 @@ namespace NpcSocial
             brandText = UiKit.Text(topbar.transform, "Message", 23f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(brandText.gameObject, new Vector2(0.085f, 0.10f), new Vector2(0.24f, 0.90f), Vector2.zero, Vector2.zero);
 
-            switchAppBtn = UiKit.BorderButton(topbar.transform, "切到 Skyline", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            switchAppBtn = UiKit.BorderButton(topbar.transform, L.T("切到 Skyline", "To Skyline"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 EnterApp(activeChannel == "online" ? "local" : "online");
             });
             UiKit.Anchor(switchAppBtn.gameObject, new Vector2(0.245f, 0.22f), new Vector2(0.41f, 0.78f), Vector2.zero, Vector2.zero);
             switchAppLabel = switchAppBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            meHandleText = UiKit.Text(topbar.transform, "真菜香", 19f, UiKit.Ink, TextAlignmentOptions.MidlineRight);
+            meHandleText = UiKit.Text(topbar.transform, L.PlayerLocalName(), 19f, UiKit.Ink, TextAlignmentOptions.MidlineRight);
             UiKit.Anchor(meHandleText.gameObject, new Vector2(0.42f, 0.48f), new Vector2(0.715f, 0.92f), Vector2.zero, Vector2.zero);
 
             meSubText = UiKit.Text(topbar.transform, "", 13f, UiKit.Muted, TextAlignmentOptions.MidlineRight);
             UiKit.Anchor(meSubText.gameObject, new Vector2(0.42f, 0.10f), new Vector2(0.715f, 0.50f), Vector2.zero, Vector2.zero);
 
-            pauseBtn = UiKit.BorderButton(topbar.transform, "免打扰", 13f, UiKit.Card, UiKit.Line, UiKit.Muted, delegate
+            pauseBtn = UiKit.BorderButton(topbar.transform, L.T("免打扰", "DND"), 13f, UiKit.Card, UiKit.Line, UiKit.Muted, delegate
             {
                 bool nextPaused = !(Plugin.PauseBackgroundEvents != null && Plugin.PauseBackgroundEvents.Value);
                 if (Plugin.PauseBackgroundEvents != null) Plugin.PauseBackgroundEvents.Value = nextPaused;
@@ -513,14 +517,14 @@ namespace NpcSocial
                 {
                 }
                 ShowToast(nextPaused
-                    ? "已开启免打扰：已暂停主动私信、偶遇、自动刷帖与路人偷拍"
-                    : "已恢复后台活动（主动私信/偶遇/自动刷帖/路人偷拍）");
+                    ? L.T("已开启免打扰：已暂停主动私信、偶遇、自动刷帖与路人偷拍", "DND enabled: proactive DMs, encounters, auto feed & street candids paused")
+                    : L.T("已恢复后台活动（主动私信/偶遇/自动刷帖/路人偷拍）", "Background activity resumed (DMs, encounters, feed & street candids)"));
                 RefreshAll();
             });
             UiKit.Anchor(pauseBtn.gameObject, new Vector2(0.725f, 0.20f), new Vector2(0.820f, 0.80f), Vector2.zero, Vector2.zero);
             pauseLabel = pauseBtn.GetComponentInChildren<TextMeshProUGUI>();
 
-            bellBtn = UiKit.BorderButton(topbar.transform, "通知", 14f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
+            bellBtn = UiKit.BorderButton(topbar.transform, L.T("通知", "Alerts"), 14f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
             {
                 viewingUserName = null;
                 detailPostId = null;
@@ -546,7 +550,15 @@ namespace NpcSocial
             tabLine.GetComponent<Image>().raycastTarget = false;
             UiKit.Anchor(tabLine, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 1.5f));
 
-            string[] tabNames = new string[] { "首页", "消息", "相册", "通知", "我", "设置" };
+            string[] tabNames = new string[]
+            {
+                L.T("首页", "Home"),
+                L.T("消息", "Chats"),
+                L.T("相册", "Album"),
+                L.T("通知", "Alerts"),
+                L.T("我", "Me"),
+                L.T("设置", "Settings")
+            };
             tabButtons.Clear();
             tabLabels.Clear();
             float step = 0.96f / tabNames.Length;
@@ -616,8 +628,8 @@ namespace NpcSocial
             Button homeClose = UiKit.BorderButton(homeScreen.transform, "×", 20f, UiKit.Card, UiKit.Line, UiKit.Ink, Close);
             UiKit.Anchor(homeClose.gameObject, new Vector2(0.925f, 0.915f), new Vector2(0.98f, 0.975f), Vector2.zero, Vector2.zero);
 
-            TextMeshProUGUI osTitle = UiKit.Text(homeScreen.transform, "Skyline OS  ·  游戏内终端", 26f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(osTitle.gameObject, new Vector2(0.06f, 0.88f), new Vector2(0.60f, 0.96f), Vector2.zero, Vector2.zero);
+            homeTitleText = UiKit.Text(homeScreen.transform, L.T("Skyline OS  ·  游戏内终端", "Skyline OS  ·  In-Game Terminal"), 26f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+            UiKit.Anchor(homeTitleText.gameObject, new Vector2(0.06f, 0.88f), new Vector2(0.60f, 0.96f), Vector2.zero, Vector2.zero);
 
             homeGameLocText = UiKit.Text(homeScreen.transform, "", 15f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(homeGameLocText.gameObject, new Vector2(0.06f, 0.82f), new Vector2(0.85f, 0.88f), Vector2.zero, Vector2.zero);
@@ -664,17 +676,18 @@ namespace NpcSocial
             UiKit.ApplyHoverColors(albBtn);
             albBtn.onClick.AddListener(UnityActionFactory.From(delegate { OpenAlbum(null); }));
 
-            GameObject albAv = UiKit.Avatar(albTile.transform, "相", new Color(0.18f, 0.36f, 0.34f, 1f), 26f);
+            GameObject albAv = UiKit.Avatar(albTile.transform, L.T("相", "P"), new Color(0.18f, 0.36f, 0.34f, 1f), 26f);
             UiKit.Anchor(albAv, new Vector2(0.5f, 0.62f), new Vector2(0.5f, 0.62f), new Vector2(-28f, -28f), new Vector2(28f, 28f));
+            homeAlbumAvText = albAv.GetComponentInChildren<TextMeshProUGUI>();
 
-            TextMeshProUGUI albTitle = UiKit.Text(albTile.transform, "相册", 18f, UiKit.Ink, TextAlignmentOptions.Center);
-            UiKit.Anchor(albTitle.gameObject, new Vector2(0.05f, 0.18f), new Vector2(0.95f, 0.38f), Vector2.zero, Vector2.zero);
+            homeAlbumTitleText = UiKit.Text(albTile.transform, L.T("相册", "Album"), 18f, UiKit.Ink, TextAlignmentOptions.Center);
+            UiKit.Anchor(homeAlbumTitleText.gameObject, new Vector2(0.05f, 0.18f), new Vector2(0.95f, 0.38f), Vector2.zero, Vector2.zero);
 
             homeAlbumBadge = UiKit.Text(albTile.transform, "", 13f, UiKit.Ok, TextAlignmentOptions.Center);
             UiKit.Anchor(homeAlbumBadge.gameObject, new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.20f), Vector2.zero, Vector2.zero);
 
-            TextMeshProUGUI hint = UiKit.Text(homeScreen.transform, "点图标进入应用 · Skyline 为网友线（M-chan），Message 为现实熟人线（真菜香）", 14f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
-            UiKit.Anchor(hint.gameObject, new Vector2(0.06f, 0.10f), new Vector2(0.94f, 0.16f), Vector2.zero, Vector2.zero);
+            homeHintText = UiKit.Text(homeScreen.transform, L.T("点图标进入应用 · Skyline 为网友线（M-chan），Message 为现实熟人线（真菜香）", "Click an app icon · Skyline is online acquaintances (M-chan), Message is real-life contacts (Manaka)"), 14f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+            UiKit.Anchor(homeHintText.gameObject, new Vector2(0.06f, 0.10f), new Vector2(0.94f, 0.16f), Vector2.zero, Vector2.zero);
 
             // Taskbar
             GameObject taskbar = UiKit.Panel(homeScreen.transform, "Taskbar", new Color(0.047f, 0.039f, 0.078f, 0.95f));
@@ -720,16 +733,20 @@ namespace NpcSocial
             if (homeGameLocText != null)
             {
                 string stageDisplay = StageNames.Display(PlayerData.stage.ToString());
-                string timeLabel = PlayerData.isdaytime ? "白天" : "夜晚";
-                string activeVisit = NpcPresenceManager.IsActive ? (" · 正在与 " + NpcPresenceManager.ActiveContact.Name + " 见面中") : "";
-                homeGameLocText.text = "当前游戏位置：" + stageDisplay + "（" + timeLabel + "）" + activeVisit;
+                string timeLabel = PlayerData.isdaytime ? L.T("白天", "Day") : L.T("夜晚", "Night");
+                string activeVisit = NpcPresenceManager.IsActive ? L.T(" · 正在与 " + NpcPresenceManager.ActiveContact.Name + " 见面中", " · Meeting with " + NpcPresenceManager.ActiveContact.Name) : "";
+                homeGameLocText.text = L.T("当前游戏位置：", "Current Location: ") + stageDisplay + " (" + timeLabel + ")" + activeVisit;
             }
             int skyUnread = SocialStore.CountUnread("online");
             int msgUnread = SocialStore.CountUnread("local");
             int photoCount = SocialStore.SnapshotPhotos().Count;
-            if (homeSkyBadge != null) homeSkyBadge.text = skyUnread > 0 ? ("● " + skyUnread + " 条未读") : "M-chan 网友线";
-            if (homeMsgBadge != null) homeMsgBadge.text = msgUnread > 0 ? ("● " + msgUnread + " 条未读") : "真菜香 现实线";
-            if (homeAlbumBadge != null) homeAlbumBadge.text = photoCount + " 张照片";
+            if (homeTitleText != null) homeTitleText.text = L.T("Skyline OS  ·  游戏内终端", "Skyline OS  ·  In-Game Terminal");
+            if (homeAlbumAvText != null) homeAlbumAvText.text = L.T("相", "P");
+            if (homeAlbumTitleText != null) homeAlbumTitleText.text = L.T("相册", "Album");
+            if (homeHintText != null) homeHintText.text = L.T("点图标进入应用 · Skyline 为网友线（M-chan），Message 为现实熟人线（真菜香）", "Click an app icon · Skyline is online acquaintances (M-chan), Message is real-life contacts (Manaka)");
+            if (homeSkyBadge != null) homeSkyBadge.text = skyUnread > 0 ? ("● " + skyUnread + L.T(" 条未读", " unread")) : L.T("M-chan 网友线", "M-chan Online");
+            if (homeMsgBadge != null) homeMsgBadge.text = msgUnread > 0 ? ("● " + msgUnread + L.T(" 条未读", " unread")) : L.T("真菜香 现实线", "Manaka Real-Life");
+            if (homeAlbumBadge != null) homeAlbumBadge.text = photoCount + L.T(" 张照片", photoCount == 1 ? " photo" : " photos");
         }
 
         private void UpdateHomeClock()
@@ -738,7 +755,12 @@ namespace NpcSocial
             string hm = now.ToString("HH:mm");
             if (homeClockText != null) homeClockText.text = hm;
             if (taskbarTimeText != null) taskbarTimeText.text = hm;
-            if (homeDateText != null) homeDateText.text = now.ToString("MM月dd日 dddd");
+            if (homeDateText != null)
+            {
+                homeDateText.text = L.IsEn
+                    ? now.ToString("MMM dd, ddd", System.Globalization.CultureInfo.InvariantCulture)
+                    : now.ToString("MM月dd日 dddd");
+            }
         }
 
         private void UpdateTopbarAndTabs()
@@ -755,20 +777,20 @@ namespace NpcSocial
             }
             if (switchAppLabel != null)
             {
-                string otherName = isOnline ? "切到 Message" : "切到 Skyline";
+                string otherName = isOnline ? L.T("切到 Message", "To Message") : L.T("切到 Skyline", "To Skyline");
                 switchAppLabel.text = otherName + (otherUnread > 0 ? " <color=#ff5fa2>●</color>" : "");
             }
             if (meHandleText != null)
             {
-                meHandleText.text = isOnline ? "M-chan" : "真菜香";
+                meHandleText.text = L.PlayerNameFor(activeChannel);
             }
             bool paused = Plugin.PauseBackgroundEvents != null && Plugin.PauseBackgroundEvents.Value;
             if (meSubText != null)
             {
                 string stageDisplay = StageNames.Display(PlayerData.stage.ToString());
-                string timeLabel = PlayerData.isdaytime ? "白天" : "夜晚";
-                string aiLabel = ChatService.IsConfigured() ? "AI 已连接" : "本地测试";
-                meSubText.text = stageDisplay + " · " + timeLabel + " · " + aiLabel + (paused ? " · 免打扰" : "");
+                string timeLabel = PlayerData.isdaytime ? L.T("白天", "Day") : L.T("夜晚", "Night");
+                string aiLabel = ChatService.IsConfigured() ? L.T("AI 已连接", "AI Ready") : L.T("本地测试", "Offline");
+                meSubText.text = stageDisplay + " · " + timeLabel + " · " + aiLabel + (paused ? L.T(" · 免打扰", " · DND") : "");
             }
             if (pauseBtn != null)
             {
@@ -778,17 +800,23 @@ namespace NpcSocial
             }
             if (pauseLabel != null)
             {
-                pauseLabel.text = paused ? "已暂停" : "免打扰";
+                pauseLabel.text = paused ? L.T("已暂停", "Paused") : L.T("免打扰", "DND");
                 pauseLabel.color = paused ? UiKit.Ink : UiKit.Muted;
             }
             if (bellLabel != null)
             {
-                bellLabel.text = currentUnread > 0 ? ("通知 <color=#ff5fa2>" + currentUnread + "</color>") : "通知";
+                string aTxt = L.T("通知", "Alerts");
+                bellLabel.text = currentUnread > 0 ? (aTxt + " <color=#ff5fa2>" + currentUnread + "</color>") : aTxt;
             }
 
-            if (tabLabels.Count >= 2 && tabLabels[0] != null)
+            if (tabLabels.Count >= 6)
             {
-                tabLabels[0].text = isOnline ? "首页" : "动态";
+                if (tabLabels[0] != null) tabLabels[0].text = isOnline ? L.T("首页", "Home") : L.T("动态", "Feed");
+                if (tabLabels[1] != null) tabLabels[1].text = L.T("消息", "Chats");
+                if (tabLabels[2] != null) tabLabels[2].text = L.T("相册", "Album");
+                if (tabLabels[3] != null) tabLabels[3].text = L.T("通知", "Alerts");
+                if (tabLabels[4] != null) tabLabels[4].text = L.T("我", "Me");
+                if (tabLabels[5] != null) tabLabels[5].text = L.T("设置", "Settings");
             }
 
             for (int i = 0; i < tabButtons.Count; i++)

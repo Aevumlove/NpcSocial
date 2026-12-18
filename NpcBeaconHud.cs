@@ -129,7 +129,7 @@ namespace NpcSocial
             if (!NpcPresenceManager.TryGetActiveDistanceAndDir(out distM, out dirHint))
             {
                 distM = 0f;
-                dirHint = "附近";
+                dirHint = L.T("附近", "Nearby");
             }
             int distInt = (int)Math.Round(distM);
 
@@ -157,24 +157,27 @@ namespace NpcSocial
                         ? (Math.Round(NpcPresenceManager.DareProgress, 1) + "/" + Math.Round(NpcPresenceManager.DareGoal, 0) + "s")
                         : (NpcPresenceManager.ActiveDareType == "walk_spot"
                             ? (Math.Round(NpcPresenceManager.DareProgress) + "/" + Math.Round(NpcPresenceManager.DareGoal) + "m")
-                            : "待拍照");
+                            : L.T("待拍照", "Take Photo"));
                     line = "<color=#ffcf8a>★ " + UiKit.Escape(NpcPresenceManager.ActiveDareDesc) + " (" + progStr + ")</color>";
                 }
                 else if (phase == VisitPhase.Lookout)
                 {
-                    line = "<color=#a06bff>◉ 望风中</color> · " + UiKit.Escape(NpcPresenceManager.LookoutStatusText);
+                    string lkTxt = string.IsNullOrEmpty(NpcPresenceManager.LookoutStatusText)
+                        ? L.T("四周安全", "All Clear")
+                        : NpcPresenceManager.LookoutStatusText;
+                    line = "<color=#a06bff>◉ " + L.T("望风中", "Lookout") + "</color> · " + UiKit.Escape(lkTxt);
                 }
                 else if (phase == VisitPhase.Walking)
                 {
-                    line = "<color=#ff5fa2>" + UiKit.Escape(npcName) + "</color> 赶来中 · " + distInt + "m（" + dirHint + "）";
+                    line = "<color=#ff5fa2>" + UiKit.Escape(npcName) + "</color> " + L.T("赶来中", "Walking") + " · " + distInt + "m (" + dirHint + ")";
                 }
                 else if (phase == VisitPhase.Leaving)
                 {
-                    line = UiKit.Escape(npcName) + " 离开中";
+                    line = UiKit.Escape(npcName) + L.T(" 离开中", " Leaving");
                 }
                 else
                 {
-                    line = "<color=#54d18b>" + UiKit.Escape(npcName) + "</color> · 约 " + distInt + "m（" + dirHint + "）";
+                    line = "<color=#54d18b>" + UiKit.Escape(npcName) + "</color> · " + L.T("约 ", "~") + distInt + "m (" + dirHint + ")";
                 }
                 bannerText.text = line;
             }

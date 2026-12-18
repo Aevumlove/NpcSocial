@@ -30,7 +30,7 @@ namespace NpcSocial
             Texture2D tex = PhotoService.LoadTextureCached(imagePath);
             if (tex == null)
             {
-                ShowToast("图片文件不可用");
+                ShowToast(L.T("图片文件不可用", "Image file unavailable"));
                 return;
             }
 
@@ -38,7 +38,7 @@ namespace NpcSocial
             lightboxObj.GetComponent<Image>().raycastTarget = true;
             UiKit.Stretch(lightboxObj, 0f, 0f, 0f, 0f);
 
-            Button closeBtn = UiKit.BorderButton(lightboxObj.transform, "× 关闭预览", 15f, UiKit.Card2, UiKit.Line, UiKit.Ink, HideLightbox);
+            Button closeBtn = UiKit.BorderButton(lightboxObj.transform, L.T("× 关闭预览", "× Close"), 15f, UiKit.Card2, UiKit.Line, UiKit.Ink, HideLightbox);
             UiKit.Anchor(closeBtn.gameObject, new Vector2(0.76f, 0.92f), new Vector2(0.98f, 0.98f), Vector2.zero, Vector2.zero);
 
             GameObject imgGo = new GameObject("LightboxRaw");
@@ -59,7 +59,7 @@ namespace NpcSocial
             {
             }
 
-            string cap = string.IsNullOrWhiteSpace(caption) ? "点击右上角关闭或按 Esc 返回" : caption.Trim();
+            string cap = string.IsNullOrWhiteSpace(caption) ? L.T("点击右上角关闭或按 Esc 返回", "Click Close or press Esc to go back") : caption.Trim();
             GameObject capBar = UiKit.CardPanel(lightboxObj.transform, "LightboxCap", UiKit.Card, UiKit.Line, 1f);
             UiKit.Anchor(capBar, new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.12f), Vector2.zero, Vector2.zero);
             TextMeshProUGUI capTxt = UiKit.Text(capBar.transform, UiKit.Escape(cap), 14f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
@@ -84,13 +84,13 @@ namespace NpcSocial
             string err;
             if (!SocialStore.PromoteAmbientToContact(authorId, authorName, channel, triggerCaption, out newNpc, out newlyPromoted, out err))
             {
-                ShowToast(string.IsNullOrEmpty(err) ? "无法开启私聊" : err);
+                ShowToast(string.IsNullOrEmpty(err) ? L.T("无法开启私聊", "Unable to start DM") : err);
                 return;
             }
             if (newlyPromoted)
             {
                 ChatService.EnrichPromotedContactAsync(newNpc, triggerCaption, delegate { RefreshAll(); });
-                ShowToast("「" + newNpc.Name + "」已转正为新联系人（固定 3D 形象与记忆已建立）");
+                ShowToast(L.T("「" + newNpc.Name + "」已转正为新联系人（固定 3D 形象与记忆已建立）", newNpc.Name + " added as a contact (persistent 3D look & memory created)"));
             }
             OpenChatByContactId(newNpc.Id);
         }
@@ -113,7 +113,7 @@ namespace NpcSocial
             string uName = viewingUserName;
             NpcContact npc = SocialStore.ContactByName(uName);
             AmbientAccount amb = npc == null ? SocialStore.AmbientByName(uName) : null;
-            bool isMe = uName == "真菜香" || uName == "M-chan";
+            bool isMe = L.IsPlayerName(uName);
             bool following = SocialStore.IsFollowing(uName);
             bool blocked = SocialStore.IsBlocked(uName);
 
@@ -121,7 +121,7 @@ namespace NpcSocial
             head.GetComponent<Image>().raycastTarget = false;
             UiKit.Anchor(head, new Vector2(0f, 0.915f), new Vector2(1f, 0.995f), Vector2.zero, Vector2.zero);
 
-            Button backBtn = UiKit.BorderButton(head.transform, "‹ 返回", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button backBtn = UiKit.BorderButton(head.transform, L.T("‹ 返回", "‹ Back"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 viewingUserName = null;
                 confirmDemoteDynamic = false;
@@ -129,7 +129,7 @@ namespace NpcSocial
             });
             UiKit.Anchor(backBtn.gameObject, new Vector2(0.005f, 0.12f), new Vector2(0.16f, 0.88f), Vector2.zero, Vector2.zero);
 
-            TextMeshProUGUI titleTxt = UiKit.Text(head.transform, UiKit.Escape(uName) + " 的主页", 19f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI titleTxt = UiKit.Text(head.transform, L.T(UiKit.Escape(uName) + " 的主页", UiKit.Escape(uName) + "'s Profile"), 19f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(titleTxt.gameObject, new Vector2(0.18f, 0f), new Vector2(0.98f, 1f), Vector2.zero, Vector2.zero);
 
             RectTransform content;
@@ -148,25 +148,25 @@ namespace NpcSocial
             if (npc != null) genderIcon = npc.AvatarType == "NewMale" ? " ♂" : " ♀";
             else if (amb != null) genderIcon = amb.Gender == "male" ? " ♂" : " ♀";
 
-            string subTag = npc != null ? npc.Tag : (isMe ? "我自己" : (amb != null ? amb.Tag : "社区网友（背景板）"));
+            string subTag = npc != null ? npc.Tag : (isMe ? L.T("我自己", "Me") : (amb != null ? amb.Tag : L.T("社区网友（背景板）", "Community User (Ambient)")));
             string nameLine = UiKit.Escape(uName + genderIcon) + "  <color=#9a93ad><size=13>" + UiKit.Escape(subTag) + "</size></color>";
-            if (npc != null && npc.IsDynamic) nameLine += "  <color=#54d18b><size=12>[已转正]</size></color>";
-            if (blocked) nameLine += "  <color=#ff5fa2>[已拉黑]</color>";
+            if (npc != null && npc.IsDynamic) nameLine += "  <color=#54d18b><size=12>" + L.T("[已转正]", "[Contact]") + "</size></color>";
+            if (blocked) nameLine += "  <color=#ff5fa2>" + L.T("[已拉黑]", "[Blocked]") + "</color>";
             TextMeshProUGUI nTxt = UiKit.Text(infoCard.transform, nameLine, 18f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(nTxt.gameObject, new Vector2(0.03f, 0.75f), new Vector2(0.97f, 0.96f), new Vector2(58f, 0f), Vector2.zero);
 
             string bioText;
             if (npc != null)
             {
-                bioText = npc.Personality + "\n当前阶段：" + npc.StageLabel() + " · 见面 " + npc.Visits + " 次" + (npc.Channel == "local" ? (" · 怀疑值 " + Math.Round(npc.Suspicion) + "/100") : "");
+                bioText = npc.Personality + L.T("\n当前阶段：", "\nStage: ") + npc.StageLabel() + L.T(" · 见面 ", " · Met ") + npc.Visits + L.T(" 次", "x") + (npc.Channel == "local" ? (L.T(" · 怀疑值 ", " · Suspicion ") + Math.Round(npc.Suspicion) + "/100") : "");
             }
             else if (amb != null)
             {
-                bioText = (string.IsNullOrWhiteSpace(amb.Bio) ? amb.Personality : amb.Bio) + "\n背景板账号 · 点击下方「私信 TA（转正）」后将获得独立 3D 外貌、好感成长与长期记忆，可约线下见面。";
+                bioText = (string.IsNullOrWhiteSpace(amb.Bio) ? amb.Personality : amb.Bio) + L.T("\n背景板账号 · 点击下方「私信 TA（转正）」后将获得独立 3D 外貌、好感成长与长期记忆，可约线下见面。", "\nAmbient account · Click 'DM (Add Contact)' below to unlock a persistent 3D look, affection progression, memory, and meetups.");
             }
             else
             {
-                bioText = isMe ? "我的社交平台账号。" : "同城社区账号 · 点击「私信 TA（转正）」即可成为可对话、可邀约见面的独立 NPC。";
+                bioText = isMe ? L.T("我的社交平台账号。", "My social platform account.") : L.T("同城社区账号 · 点击「私信 TA（转正）」即可成为可对话、可邀约见面的独立 NPC。", "Local community account · Click 'DM (Add Contact)' to make them an interactive NPC you can chat and meet with.");
             }
             float bioBottom = isMe ? 0.12f : (npc != null && npc.IsDynamic ? 0.44f : 0.34f);
             TextMeshProUGUI bTxt = UiKit.Text(infoCard.transform, UiKit.Escape(bioText), 13f, UiKit.Muted, TextAlignmentOptions.TopLeft);
@@ -189,15 +189,15 @@ namespace NpcSocial
                 float actY0 = npc != null && npc.IsDynamic ? 0.23f : 0.08f;
                 float actY1 = npc != null && npc.IsDynamic ? 0.41f : 0.30f;
 
-                Button followBtn = UiKit.ToggleButton(infoCard.transform, following ? "已关注" : "+ 关注", following, delegate
+                Button followBtn = UiKit.ToggleButton(infoCard.transform, following ? L.T("已关注", "Following") : L.T("+ 关注", "+ Follow"), following, delegate
                 {
                     bool nowF = SocialStore.ToggleFollow(capturedName);
-                    ShowToast(nowF ? ("已关注 " + capturedName) : ("已取消关注 " + capturedName));
+                    ShowToast(nowF ? (L.T("已关注 ", "Followed ") + capturedName) : (L.T("已取消关注 ", "Unfollowed ") + capturedName));
                     RefreshAll();
                 });
                 UiKit.Anchor(followBtn.gameObject, new Vector2(0.03f, actY0), new Vector2(0.28f, actY1), Vector2.zero, Vector2.zero);
 
-                string dmLabel = npc != null ? "私信 TA" : "私信 TA（转正）";
+                string dmLabel = npc != null ? L.T("私信 TA", "DM") : L.T("私信 TA（转正）", "DM (Add Contact)");
                 string capturedAmbId = amb != null ? amb.Id : "";
                 string capturedChannel = chType;
                 string capturedCap = latestAuthorCaption;
@@ -209,7 +209,7 @@ namespace NpcSocial
                 });
                 UiKit.Anchor(dmBtn.gameObject, new Vector2(0.30f, actY0), new Vector2(0.64f, actY1), Vector2.zero, Vector2.zero);
 
-                Button blockBtn = UiKit.BorderButton(infoCard.transform, blocked ? "取消拉黑" : "拉黑（防刷到动态）", 13f, blocked ? UiKit.Danger : UiKit.Card2, blocked ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
+                Button blockBtn = UiKit.BorderButton(infoCard.transform, blocked ? L.T("取消拉黑", "Unblock") : L.T("拉黑（防刷到动态）", "Block (Hide Feed)"), 13f, blocked ? UiKit.Danger : UiKit.Card2, blocked ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
                 {
                     bool nowB = SocialStore.ToggleBlock(capturedName);
                     if (nowB && npc != null && npc.Channel == "local" && !npc.KnowsSecret)
@@ -218,14 +218,14 @@ namespace NpcSocial
                         {
                             npc.Trust = Math.Max(0f, npc.Trust - 2f);
                             if (npc.Suspicion >= 20f) npc.Suspicion = Math.Min(100f, npc.Suspicion + 5f);
-                            npc.AddMemory("突然发现真菜香在社交平台上把自己拉黑了，心里有点纳闷和在意。");
+                            npc.AddMemory(L.T("突然发现真菜香在社交平台上把自己拉黑了，心里有点纳闷和在意。", "Noticed Manaka blocked me on the social app; feeling puzzled and a bit hurt."));
                         }
                         SocialStore.SaveNow();
-                        ShowToast("已拉黑 " + capturedName + "（她刷不到你的 Skyline 帖了，但对你的信任略有下降）");
+                        ShowToast(L.T("已拉黑 " + capturedName + "（她刷不到你的 Skyline 帖了，但对你的信任略有下降）", "Blocked " + capturedName + " (they won't see your Skyline posts, slight trust drop)"));
                     }
                     else
                     {
-                        ShowToast(nowB ? ("已拉黑 " + capturedName + "（现实侧将无法刷到你的 Skyline 帖）") : ("已解除对 " + capturedName + " 的拉黑"));
+                        ShowToast(nowB ? L.T("已拉黑 " + capturedName + "（现实侧将无法刷到你的 Skyline 帖）", "Blocked " + capturedName + " (hidden from your Skyline posts)") : L.T("已解除对 " + capturedName + " 的拉黑", "Unblocked " + capturedName));
                     }
                     RefreshAll();
                 });
@@ -234,7 +234,7 @@ namespace NpcSocial
                 if (npc != null && npc.IsDynamic)
                 {
                     string dynId = npc.Id;
-                    Button demoteBtn = UiKit.BorderButton(infoCard.transform, confirmDemoteDynamic ? "确认移出联系人？（保留旧动态）" : "移出联系人（退回背景板）", 13f, confirmDemoteDynamic ? UiKit.Danger : UiKit.Card2, confirmDemoteDynamic ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
+                    Button demoteBtn = UiKit.BorderButton(infoCard.transform, confirmDemoteDynamic ? L.T("确认移出联系人？（保留旧动态）", "Confirm remove contact? (keeps old posts)") : L.T("移出联系人（退回背景板）", "Remove Contact (revert to ambient)"), 13f, confirmDemoteDynamic ? UiKit.Danger : UiKit.Card2, confirmDemoteDynamic ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
                     {
                         if (!confirmDemoteDynamic)
                         {
@@ -247,7 +247,7 @@ namespace NpcSocial
                         if (SocialStore.DemoteDynamicContact(dynId, out err))
                         {
                             if (chatContactId == dynId) chatContactId = null;
-                            ShowToast("已将 " + capturedName + " 移出联系人列表");
+                            ShowToast(L.T("已将 " + capturedName + " 移出联系人列表", "Removed " + capturedName + " from contacts"));
                         }
                         else
                         {
@@ -259,7 +259,7 @@ namespace NpcSocial
                 }
             }
 
-            AddSectionTitle(content, uName + " 的全部动态");
+            AddSectionTitle(content, L.T(uName + " 的全部动态", "Posts by " + uName));
             int hits = 0;
             for (int i = 0; i < allPosts.Count; i++)
             {
@@ -271,7 +271,7 @@ namespace NpcSocial
             }
             if (hits == 0)
             {
-                AddInfoRow(content, "TA 还没有发布过公开动态。", 52f);
+                AddInfoRow(content, L.T("TA 还没有发布过公开动态。", "No public posts yet."), 52f);
             }
         }
     }

@@ -1,19 +1,19 @@
 **English** | [简体中文](README_zh.md)
 
-# NpcSocial (`v0.1.4`)
+# NpcSocial (`v0.1.5`)
 
 An in-game **dual-identity AI social platform + 3D physical NPC interaction** mod for *Secret Flasher Manaka* (`BepInEx 6 IL2CPP`).
 
-No external Node.js server required — ships as a single DLL (`NpcSocial.dll`). Works out of the box with built-in local fallback replies when no API key is configured, and unlocks full LLM conversations, async relationship/memory judging, multimodal vision recognition, and live community feed generation when connected to any OpenAI-compatible endpoint.
+Now available in **English and Simplified Chinese** (with a one-click in-game language switcher in Settings, plus dedicated English-default `NpcSocial_en.dll` and Chinese-default `NpcSocial.dll` release builds). No external Node.js server required — ships as a single DLL. Works out of the box with built-in local fallback replies when no API key is configured, and unlocks full LLM conversations, async relationship/memory judging, multimodal vision recognition, and live community feed generation when connected to any OpenAI-compatible endpoint.
 
-> Note: The in-game UI and default character prompts are currently written in Simplified Chinese (`zh-CN`). English localization is planned — contributions and PRs for localization or older BepInEx compatibility are very welcome!
+> **Installation Note for English Players**: Download **`NpcSocial_en.dll`** from Releases and drop it into `BepInEx/plugins/` (or switch `Display & AI Language` anytime at the top of Settings). Remove the other DLL so you don't run two copies of the plugin at once.
 
 ---
 
 ## Core Features
 
 - **Dual-Identity Social System (`Message` / `Skyline`)**:
-  - **Real-Life Side (`Message`)**: Private DMs and group chats with real-life acquaintances (`藤原凛`, `白石彩`, etc.), tracking Affection, Trust, Desire, and **Suspicion**. Rising suspicion triggers confrontation crisis cards (`Deny` / `Deflect` / `Confess`) whose dialogue adapts dynamically depending on whether you actually have notoriety on Skyline.
+  - **Real-Life Side (`Message`)**: Private DMs and group chats with real-life acquaintances (`Rin Fujiwara` / `藤原凛`, `Aya Shiraishi` / `白石彩`, etc.), tracking Affection, Trust, Desire, and **Suspicion**. Rising suspicion triggers confrontation crisis cards (`Deny` / `Deflect` / `Confess`) whose dialogue adapts dynamically depending on whether you actually have notoriety on Skyline.
   - **Secret Online Side (`Skyline`)**: Anonymous account `M-chan` (initial partner `Ren`), supporting posts, photo attachments, a live Top-5 trending topic board, comments, likes, search, user blocking, and exposure risk tied back to real life.
 - **Mixed-Gender AI Background Community & Lazy Promotion**: Background NPCs periodically publish lifelike posts and interact; open any background user's profile and chat directly to promote them into a persistent contact whom you can invite into the 3D scene.
 - **3D Free Camera (`P` key) + Local Album + Face Mosaic + AI Vision**: Tap `P` for live-time snapshots or hold `P` for time-stop framing (works in Apartment scenes too, with optional shutter flash). Photos are saved locally, support one-click face mosaic / revert, manual AI description editing, `[18+]` toggling, and are recognized by NPCs when shared in DMs or posts.
@@ -28,7 +28,13 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
 
 ---
 
-## Changelog (`v0.1.4`)
+## Changelog (`v0.1.5`)
+
+- **Full English & Simplified Chinese Bilingual Support (`Loc.cs`)**: Localized all phone UI views, OS home screen, settings, album/camera HUD, 3D beacon HUD, NPC interaction menus, starter save/presets, ambient community posts/comments, Judge/Vision prompts, System Prompts, and offline fallback replies.
+- **One-click Runtime Language Switcher (`[General] Language`)**: Switch immediately between English and Simplified Chinese at the top of Settings (persisted to `NpcSocial.cfg`), and released dual binaries (`NpcSocial_en.dll` defaulting to English + `NpcSocial.dll` defaulting to Simplified Chinese via `-Lang en` / `DEFAULT_LANG_EN`).
+- **API URL Auto-Completion & HTML Error Diagnostics**: Automatically completes `/v4` (e.g., Zhipu BigModel) and bare host URLs to `.../chat/completions`, and detects HTML proxy/404 pages instead of throwing `JsonReaderException` on test/chat requests.
+
+### Previous (`v0.1.4`)
 
 - **One-click Do-Not-Disturb / Pause Background mode (`PauseBackgroundEvents`)**: Persistent toggle in the topbar & Settings that pauses ambient encounters, proactive DMs, scheduled feed generation, and passerby witness snapshots (zero background unread spam or token usage while manual actions remain available).
 - **Soft integration with `SfmFix.VisualExposure`**: Zero-dependency reflection bridge (`VisualExposureBridge.cs`) automatically detects `SfmFix.VisualExposure.dll` and feeds real visual ray/pixel exposure into witness candid shots, lookout alerts, dares, and companion exposure checks (toggleable in Settings).
@@ -64,11 +70,12 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
 
 ---
 
-## Project Structure (23 `.cs` Source Files)
+## Project Structure (24 `.cs` Source Files)
 
 | File | Responsibility |
 |---|---|
-| `Plugin.cs` | BepInEx plugin entry point, config bindings (`Controls` / `UI` / `Gameplay` / `AI` / `AI_Judge` / `AI_Prompt`), explicit Harmony patch registration |
+| `Plugin.cs` | BepInEx plugin entry point, config bindings (`General` / `Controls` / `UI` / `Gameplay` / `AI` / `AI_Judge` / `AI_Prompt`), explicit Harmony patch registration |
+| `Loc.cs` | Bilingual localization core (`zh` / `en`), `DEFAULT_LANG_EN` support, player aliases, and channel labels |
 | `SocialModels.cs` | Data models for saves, contacts, posts, comments, album photos, ambient accounts, and chat rooms |
 | `SocialStore.cs` | Thread-safe `save.json` persistence, default presets, appearance pools, and ambient-to-contact promotion |
 | `ChatService.cs` | OpenAI-compatible Writer/Judge/Vision HTTP client, async relationship/suspicion/memory judging, custom prompt injection, and crisis resolution |
@@ -99,7 +106,11 @@ No external Node.js server required — ships as a single DLL (`NpcSocial.dll`).
 This project targets **C# 5 (`/langversion:5`)** using the built-in .NET Framework `csc.exe` compiler while referencing the game's `.NET 6` and `BepInEx\interop` assemblies — no separate Visual Studio or full .NET SDK installation required:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\SecretFlasherManaka"
+# Simplified Chinese default -> bin\NpcSocial.dll
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\SecretFlasherManaka" -Lang zh
+
+# English default -> bin\NpcSocial_en.dll
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\SecretFlasherManaka" -Lang en
 ```
 
 Or via environment variable:
@@ -110,7 +121,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 If your `.NET 6` shared runtime is not under `C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.*` (and not bundled under `<GameDir>\dotnet`), pass `-DotNetDir "C:\path\to\dotnet6"`.  
-Output is written to `bin\NpcSocial.dll`. Copy it into `<GameDir>\BepInEx\plugins\NpcSocial.dll` to install.
+Output is written to `bin\NpcSocial.dll` (or `bin\NpcSocial_en.dll` with `-Lang en`). Copy one into `<GameDir>\BepInEx\plugins\` to install.
 
 ---
 

@@ -107,22 +107,26 @@ namespace NpcSocial
             double now = NowUnix();
             SocialSaveData data = new SocialSaveData();
             data.Version = 2;
-            data.SkylineBio = "深夜散步与随拍 · 匿名账号";
-            data.LocalBio = "樱台公寓普通住户 · 日常记录";
-            data.PlayerPersona = "表面上是樱台公寓里文静安分的女学生真菜香，只有深夜在里网才会流露更大胆、渴望被注视的一面。";
+            data.SkylineBio = L.T("深夜散步与随拍 · 匿名账号", "Late-night walks & candid snaps · Anonymous");
+            data.LocalBio = L.T("樱台公寓普通住户 · 日常记录", "Sakuradai Apt. resident · Everyday notes");
+            data.PlayerPersona = L.T(
+                "表面上是樱台公寓里文静安分的女学生真菜香，只有深夜在里网才会流露更大胆、渴望被注视的一面。",
+                "Quiet, well-behaved college student Manaka in Sakuradai Apt. by day — secretly craving attention and daring thrills late at night on Skyline.");
 
             NpcContact rin = new NpcContact();
             rin.Id = "npc_local_rin";
-            rin.Name = "藤原凛";
-            rin.Tag = "现实 · 樱台公寓邻居";
+            rin.Name = L.T("藤原凛", "Rin Fujiwara");
+            rin.Tag = L.T("现实 · 樱台公寓邻居", "Real Life · Sakuradai Neighbor");
             rin.Channel = "local";
             rin.AvatarType = "NewFemale";
             rin.Body = 2;
             rin.Hair = 3;
             rin.Face = 1;
             rin.Size = 0.98f;
-            rin.Personality = "住在樱台公寓隔壁层的大学学姐，温和细心，平时把真菜香当成认真的普通学妹，偶尔在楼下或便利店偶遇，不知道她网上的秘密。";
-            rin.Style = "日常自然、温柔简短、像朋友发消息。";
+            rin.Personality = L.T(
+                "住在樱台公寓隔壁层的大学学姐，温和细心，平时把真菜香当成认真的普通学妹，偶尔在楼下或便利店偶遇，不知道她网上的秘密。",
+                "An upperclassman living one floor away in Sakuradai Apartments. Gentle and attentive, sees Manaka as a sweet, diligent junior and knows nothing about her secret nightlife.");
+            rin.Style = L.T("日常自然、温柔简短、像朋友发消息。", "Warm, casual, brief, like texting a close friend.");
             rin.PreferredStages = new List<string> { "Residence", "Convenience", "Park" };
             rin.Affection = 15f;
             rin.Trust = 12f;
@@ -135,14 +139,14 @@ namespace NpcSocial
             rin.Unread = true;
             rin.Memory = new List<string>
             {
-                "住在樱台公寓隔壁层的学姐，平时会一起聊聊附近便利店和日常。"
+                L.T("住在樱台公寓隔壁层的学姐，平时会一起聊聊附近便利店和日常。", "Upperclassman neighbor at Sakuradai Apt.; chats about nearby shops and daily life.")
             };
             rin.Chat = new List<SocialChatMessage>
             {
                 new SocialChatMessage
                 {
                     FromMe = false,
-                    Text = "真菜香，我刚回樱台这边。你今天要是在外面的话，随时叫我出来走走呀。",
+                    Text = L.T("真菜香，我刚回樱台这边。你今天要是在外面的话，随时叫我出来走走呀。", "Hey Manaka, just got back to Sakuradai. Text me if you're out today and want to walk around together!"),
                     Unix = now - 120.0,
                     System = false
                 }
@@ -151,15 +155,17 @@ namespace NpcSocial
             NpcContact ren = new NpcContact();
             ren.Id = "npc_online_ren";
             ren.Name = "Ren";
-            ren.Tag = "网友 · 同城夜聊";
+            ren.Tag = L.T("网友 · 同城夜聊", "Online · Night Owl");
             ren.Channel = "online";
             ren.AvatarType = "NewMale";
             ren.Body = 1;
             ren.Hair = 2;
             ren.Face = 0;
             ren.Size = 1.03f;
-            ren.Personality = "同城夜聊认识的网友，说话轻松带点调侃，好奇心强但尊重边界，很想约真菜香在线下见一面。";
-            ren.Style = "随性简短、偶尔打趣、口语化。";
+            ren.Personality = L.T(
+                "同城夜聊认识的网友，说话轻松带点调侃，好奇心强但尊重边界，很想约真菜香在线下见一面。",
+                "A local night-owl friend you met on Skyline. Playful and teasing, curious yet respectful of boundaries, eager to meet up offline.");
+            ren.Style = L.T("随性简短、偶尔打趣、口语化。", "Casual, witty, concise, conversational.");
             ren.PreferredStages = new List<string> { "StationFront", "Street", "ShoppingMall", "Park" };
             ren.Affection = 10f;
             ren.Trust = 6f;
@@ -172,14 +178,14 @@ namespace NpcSocial
             ren.Unread = true;
             ren.Memory = new List<string>
             {
-                "同城夜聊认识的网友，只知道你的网名，还没正式线下见过面。"
+                L.T("同城夜聊认识的网友，只知道你的网名，还没正式线下见过面。", "Met through late-night local chat on Skyline; only knows M-chan online so far.")
             };
             ren.Chat = new List<SocialChatMessage>
             {
                 new SocialChatMessage
                 {
                     FromMe = false,
-                    Text = "晚上好啊。我这几天常在站前广场和商店街那边晃，你什么时候方便出来碰个面？",
+                    Text = L.T("晚上好啊。我这几天常在站前广场和商店街那边晃，你什么时候方便出来碰个面？", "Evening! I've been hanging around Station Plaza and Shopping Street lately — when are you free to meet up?"),
                     Unix = now - 60.0,
                     System = false
                 }
@@ -313,81 +319,81 @@ namespace NpcSocial
 
             // 8 mixed-gender Skyline background accounts (4 female, 4 male)
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_sky_mika", "小夜猫Mika", "online", "female", "Skyline · 深夜散步",
-                "睡不着就出门压马路，喜欢没人的街角风。",
-                "有点怕生但私下其实很爱聊心事，喜欢夜晚空旷街道上的微风和心跳感，对敢出门夜游的人很有好感。",
-                "软糯带点神秘感，爱用颜文字和感叹号。",
+                "amb_sky_mika", L.T("小夜猫Mika", "NightCat_Mika"), "online", "female", L.T("Skyline · 深夜散步", "Skyline · Night Walks"),
+                L.T("睡不着就出门压马路，喜欢没人的街角风。", "Sneaks out for empty street breezes whenever insomnia hits."),
+                L.T("有点怕生但私下其实很爱聊心事，喜欢夜晚空旷街道上的微风和心跳感，对敢出门夜游的人很有好感。", "Shy at first but chatty in DMs. Loves empty late-night streets and admires anyone bold enough to wander out."),
+                L.T("软糯带点神秘感，爱用颜文字和感叹号。", "Soft, a bit mysterious, fond of ellipses and exclamation marks."),
                 new string[] { "Street", "Park", "StationFront" }, 0));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_sky_peach", "桃子汽水", "online", "female", "Skyline · 穿搭随拍",
-                "记录白天和夜晚反差感的穿搭小号。",
-                "表面活泼爱美，其实暗地里很欣赏大胆有主见的同好，说话热情又有点小撩。",
-                "轻快俏皮、像闺蜜互相种草和调侃。",
+                "amb_sky_peach", L.T("桃子汽水", "PeachFizz"), "online", "female", L.T("Skyline · 穿搭随拍", "Skyline · Fit Checks"),
+                L.T("记录白天和夜晚反差感的穿搭小号。", "Alt account for day-vs-night outfit contrasts."),
+                L.T("表面活泼爱美，其实暗地里很欣赏大胆有主见的同好，说话热情又有点小撩。", "Upbeat and fashion-obsessed on the surface, secretly loves bold risk-takers; warm and a little flirty."),
+                L.T("轻快俏皮、像闺蜜互相种草和调侃。", "Bubbly, playful, like besties hyping each other up."),
                 new string[] { "ShoppingMall", "FashionShop", "StationFront" }, 1));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_sky_kana", "Kana_03", "online", "female", "Skyline · 失眠画手",
-                "凌晨画完稿出来买热饮的夜行动物。",
-                "敏锐细腻、观察力极强，经常注意到别人忽略的细节，说话冷静却容易被真实的情绪打动。",
-                "简练文艺、带一点熬夜后的慵懒。",
+                "amb_sky_kana", "Kana_03", "online", "female", L.T("Skyline · 失眠画手", "Skyline · Insomniac Artist"),
+                L.T("凌晨画完稿出来买热饮的夜行动物。", "Nocturnal illustrator grabbing hot canned coffee at 2 AM."),
+                L.T("敏锐细腻、观察力极强，经常注意到别人忽略的细节，说话冷静却容易被真实的情绪打动。", "Observant and perceptive, notices little details others miss; calm but moved by genuine emotion."),
+                L.T("简练文艺、带一点熬夜后的慵懒。", "Dry, concise, slightly sleepy late-night vibe."),
                 new string[] { "Convenience", "Park", "Underpass" }, 2));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_sky_rine", "雾岛凛音", "online", "female", "Skyline · 大胆同好",
-                "越是安静无人的夜晚，越想做点越界的事。",
-                "性格直白甚至带点坏心眼，对夜景刺激和秘密话题毫不避讳，如果聊得投缘会主动试探约出来。",
-                "低声挑逗、游刃有余、短句偏多。",
+                "amb_sky_rine", L.T("雾岛凛音", "Rinne_K"), "online", "female", L.T("Skyline · 大胆同好", "Skyline · Thrill Seeker"),
+                L.T("越是安静无人的夜晚，越想做点越界的事。", "The quieter the night gets, the harder it is to behave."),
+                L.T("性格直白甚至带点坏心眼，对夜景刺激和秘密话题毫不避讳，如果聊得投缘会主动试探约出来。", "Blunt and a bit mischievous, fearless about secret thrills and quick to tease a meetup if you click."),
+                L.T("低声挑逗、游刃有余、短句偏多。", "Confident, teasing, short punchy lines."),
                 new string[] { "Underpass", "City", "ShoppingMall" }, 3));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_sky_taka", "夜班小高", "online", "male", "Skyline · 站前夜游",
-                "刚下夜班，常在站前和便利店门口晃悠。",
-                "性格随和讲义气，白天老实上班，晚上爱刷同城动态找人打发时间，容易熟络也很照顾人。",
-                "口语自然、略带疲惫但很真诚。",
+                "amb_sky_taka", L.T("夜班小高", "Taka_LateShift"), "online", "male", L.T("Skyline · 站前夜游", "Skyline · Station Night"),
+                L.T("刚下夜班，常在站前和便利店门口晃悠。", "Just off night shift, hanging around Station Plaza & convenience stores."),
+                L.T("性格随和讲义气，白天老实上班，晚上爱刷同城动态找人打发时间，容易熟络也很照顾人。", "Easygoing and reliable; scrolls local feeds after shifts looking to chat and look out for folks."),
+                L.T("口语自然、略带疲惫但很真诚。", "Natural, slightly tired, genuine."),
                 new string[] { "StationFront", "Convenience", "Street" }, 0));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_sky_sora", "Sora_拍夜景", "online", "male", "Skyline · 街头摄影",
-                "用老镜头拍夜色、霓虹和路过的人影。",
-                "审美在线的街头摄影师，好奇心重但懂得保持分寸，对夜景氛围和构图有执念，很喜欢看现场随拍。",
-                "温和幽默、偶尔吐槽路况和光线。",
+                "amb_sky_sora", L.T("Sora_拍夜景", "Sora_NightLens"), "online", "male", L.T("Skyline · 街头摄影", "Skyline · Street Photo"),
+                L.T("用老镜头拍夜色、霓虹和路过的人影。", "Shooting neon shadows and late-night silhouettes on vintage glass."),
+                L.T("审美在线的街头摄影师，好奇心重但懂得保持分寸，对夜景氛围和构图有执念，很喜欢看现场随拍。", "Street photographer with a good eye; curious yet respectful, loves moody lighting and candid snaps."),
+                L.T("温和幽默、偶尔吐槽路况和光线。", "Chill, dry humor, notices lighting and mood."),
                 new string[] { "City", "StationFront", "Park" }, 1));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_sky_zhe", "阿哲_Z", "online", "male", "Skyline · 深夜酒馆",
-                "微醺后散步醒酒，顺便看看 Skyline 今天有什么新鲜事。",
-                "成熟洒脱的同城青年，嘴上有点坏但意外细心，喜欢听人讲心里藏着的小秘密。",
-                "懒散随性、反问句多、像半夜在吧台边聊天。",
+                "amb_sky_zhe", L.T("阿哲_Z", "Zed_Midnight"), "online", "male", L.T("Skyline · 深夜酒馆", "Skyline · Midnight Bar"),
+                L.T("微醺后散步醒酒，顺便看看 Skyline 今天有什么新鲜事。", "Walking off two drinks and checking what's happening on Skyline tonight."),
+                L.T("成熟洒脱的同城青年，嘴上有点坏但意外细心，喜欢听人讲心里藏着的小秘密。", "Laid-back city guy, sharp-tongued yet surprisingly attentive; loves hearing people's hidden confessions."),
+                L.T("懒散随性、反问句多、像半夜在吧台边聊天。", "Lazy charm, rhetorical questions, late-night bar talk."),
                 new string[] { "TokyoStreet", "City", "ShoppingMall" }, 2));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_sky_kuro", "Kuro", "online", "male", "Skyline · 同城夜聊",
-                "只跟聊得来的人分享今晚在哪里。",
-                "寡言但行动派的夜行同城网友，平时很少发长文，可一旦在私信里对上电波就会变得异常直接。",
-                "简短克制、直入主题。",
+                "amb_sky_kuro", "Kuro", "online", "male", L.T("Skyline · 同城夜聊", "Skyline · Night Chat"),
+                L.T("只跟聊得来的人分享今晚在哪里。", "Only shares where I'm wandering tonight with people who match the vibe."),
+                L.T("寡言但行动派的夜行同城网友，平时很少发长文，可一旦在私信里对上电波就会变得异常直接。", "Few words, man of action. Rarely posts long threads, but surprisingly direct once DMs click."),
+                L.T("简短克制、直入主题。", "Brief, understated, straight to the point."),
                 new string[] { "Park", "Underpass", "Residence" }, 3));
 
             // 3 light Local background accounts (2 female, 1 male)
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_loc_sato", "302室佐藤", "local", "female", "现实 · 樱台公寓住户",
-                "住在樱台公寓 302 室的上班族姐姐，经常和大家互通快递与门禁消息。",
-                "热心肠又注重隐私的公寓邻居，平时忙于工作，偶尔在楼下信箱旁碰到会顺口寒暄几句。",
-                "邻家礼貌、温暖接地气。",
+                "amb_loc_sato", L.T("302室佐藤", "Sato_Apt302"), "local", "female", L.T("现实 · 樱台公寓住户", "Real Life · Apt. 302 Neighbor"),
+                L.T("住在樱台公寓 302 室的上班族姐姐，经常和大家互通快递与门禁消息。", "Office worker in Apt. 302; always sharing building notices and delivery tips."),
+                L.T("热心肠又注重隐私的公寓邻居，平时忙于工作，偶尔在楼下信箱旁碰到会顺口寒暄几句。", "Friendly but respects privacy; always happy to say hi by the apartment mailboxes."),
+                L.T("邻家礼貌、温暖接地气。", "Polite, neighborly, warm and practical."),
                 new string[] { "Residence", "Convenience", "Laundry" }, 4));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_loc_koharu", "花店小春", "local", "female", "现实 · 商店街花店",
-                "在商店街转角花店打理日常的女生，喜欢晴天和路过的猫咪。",
-                "温柔爱笑、生活气息很浓的同城店主，熟悉街区里每家店几点关门，和熟客很能聊到一起。",
-                "轻柔活泼、爱聊天气和小事。",
+                "amb_loc_koharu", L.T("花店小春", "Koharu_Florist"), "local", "female", L.T("现实 · 商店街花店", "Real Life · Corner Florist"),
+                L.T("在商店街转角花店打理日常的女生，喜欢晴天和路过的猫咪。", "Runs the corner flower shop on Shopping Street; loves sunny days and stray cats."),
+                L.T("温柔爱笑、生活气息很浓的同城店主，熟悉街区里每家店几点关门，和熟客很能聊到一起。", "Cheerful shopkeeper who knows everyone in the neighborhood and every closing hour."),
+                L.T("轻柔活泼、爱聊天气和小事。", "Gentle, upbeat, loves chatting about weather and little things."),
                 new string[] { "Street", "ShoppingMall", "Park" }, 5));
 
             data.AmbientAccounts.Add(MakeAmbient(
-                "amb_loc_takahashi", "高桥学长", "local", "male", "现实 · 同校社团学长",
-                "同校毕业班学长，最近忙着跑兼职和准备资料，常在站前咖啡馆出现。",
-                "爽朗可靠的同校学长，关心学妹学弟的生活，如果偶然在外面撞见会主动帮忙带路或聊天。",
-                "礼貌稳重、偶尔开一句无伤大雅的玩笑。",
+                "amb_loc_takahashi", L.T("高桥学长", "Takahashi_Senpai"), "local", "male", L.T("现实 · 同校社团学长", "Real Life · Campus Senior"),
+                L.T("同校毕业班学长，最近忙着跑兼职和准备资料，常在站前咖啡馆出现。", "Senior juggling part-time shifts and thesis prep; often spotted at the cafe near Station Plaza."),
+                L.T("爽朗可靠的同校学长，关心学妹学弟的生活，如果偶然在外面撞见会主动帮忙带路或聊天。", "Reliable and friendly upperclassman who looks out for younger students around town."),
+                L.T("礼貌稳重、偶尔开一句无伤大雅的玩笑。", "Polite, steady, occasionally cracks a gentle joke."),
                 new string[] { "StationFront", "ShoppingMall", "Park" }, 4));
         }
 
@@ -401,11 +407,11 @@ namespace NpcSocial
                     Id = "post_seed_bg_sky_1",
                     Channel = "online",
                     AuthorId = "amb_sky_mika",
-                    AuthorName = "小夜猫Mika",
-                    AuthorTag = "Skyline · 深夜散步",
-                    StageDisplay = "街道",
+                    AuthorName = L.T("小夜猫Mika", "NightCat_Mika"),
+                    AuthorTag = L.T("Skyline · 深夜散步", "Skyline · Night Walks"),
+                    StageDisplay = L.T("街道", "Street"),
                     StatusTag = "",
-                    Caption = "趁着街上没人偷偷出来走了一段，风吹得腿好凉但心跳超快……有人也半夜溜达吗",
+                    Caption = L.T("趁着街上没人偷偷出来走了一段，风吹得腿好凉但心跳超快……有人也半夜溜达吗", "Snuck out while the street was dead empty — cold breeze on my legs and heart racing like crazy... anyone else roaming around at this hour?"),
                     Unix = now - 620.0,
                     Likes = 14,
                     LikedByMe = false,
@@ -416,7 +422,7 @@ namespace NpcSocial
                     Tags = new List<string>(),
                     Comments = new List<SocialPostComment>
                     {
-                        new SocialPostComment { AuthorName = "夜班小高", Text = "这个点外面风贼大，小心别撞上巡逻。", Unix = now - 540.0, FromMe = false }
+                        new SocialPostComment { AuthorName = L.T("夜班小高", "Taka_LateShift"), Text = L.T("这个点外面风贼大，小心别撞上巡逻。", "Wind's freezing right now, watch out for patrol cars."), Unix = now - 540.0, FromMe = false }
                     }
                 },
                 new SocialPost
@@ -424,11 +430,11 @@ namespace NpcSocial
                     Id = "post_seed_bg_sky_2",
                     Channel = "online",
                     AuthorId = "amb_sky_sora",
-                    AuthorName = "Sora_拍夜景",
-                    AuthorTag = "Skyline · 街头摄影",
-                    StageDisplay = "站前广场",
+                    AuthorName = L.T("Sora_拍夜景", "Sora_NightLens"),
+                    AuthorTag = L.T("Skyline · 街头摄影", "Skyline · Street Photo"),
+                    StageDisplay = L.T("站前广场", "Station Plaza"),
                     StatusTag = "",
-                    Caption = "蹲站前拍夜景拍到相机没电，最后两张全糊了笑死 #夜景随拍",
+                    Caption = L.T("蹲站前拍夜景拍到相机没电，最后两张全糊了笑死 #夜景随拍", "Crouched at Station Plaza until my camera died and the last two shots came out totally blurry lmao #NightSnaps"),
                     Unix = now - 1280.0,
                     Likes = 19,
                     LikedByMe = false,
@@ -436,7 +442,7 @@ namespace NpcSocial
                     Visibility = "public",
                     LocalVisible = false,
                     Views = 94,
-                    Tags = new List<string> { "夜景随拍" },
+                    Tags = new List<string> { L.T("夜景随拍", "NightSnaps") },
                     Comments = new List<SocialPostComment>()
                 },
                 new SocialPost
@@ -444,11 +450,11 @@ namespace NpcSocial
                     Id = "post_seed_bg_sky_3",
                     Channel = "online",
                     AuthorId = "amb_sky_rine",
-                    AuthorName = "雾岛凛音",
-                    AuthorTag = "Skyline · 大胆同好",
-                    StageDisplay = "地下通道",
+                    AuthorName = L.T("雾岛凛音", "Rinne_K"),
+                    AuthorTag = L.T("Skyline · 大胆同好", "Skyline · Thrill Seeker"),
+                    StageDisplay = L.T("地下通道", "Underpass"),
                     StatusTag = "",
-                    Caption = "地下通道十一点后一个人影都没，拉开外套走了几十米结果对面拐角突然响起脚步声差点吓死 #心跳瞬间",
+                    Caption = L.T("地下通道十一点后一个人影都没，拉开外套走了几十米结果对面拐角突然响起脚步声差点吓死 #心跳瞬间", "Underpass is dead empty after 11 PM, walked 30m with my coat unzipped and nearly jumped out of my skin when footsteps echoed around the corner #HeartRacing"),
                     Unix = now - 2100.0,
                     Likes = 27,
                     LikedByMe = false,
@@ -456,10 +462,10 @@ namespace NpcSocial
                     Visibility = "public",
                     LocalVisible = false,
                     Views = 132,
-                    Tags = new List<string> { "心跳瞬间" },
+                    Tags = new List<string> { L.T("心跳瞬间", "HeartRacing") },
                     Comments = new List<SocialPostComment>
                     {
-                        new SocialPostComment { AuthorName = "Kuro", Text = "真敢啊，那边拐角回声贼明显。", Unix = now - 1850.0, FromMe = false }
+                        new SocialPostComment { AuthorName = "Kuro", Text = L.T("真敢啊，那边拐角回声贼明显。", "Bold move, that corner echoes loud as hell."), Unix = now - 1850.0, FromMe = false }
                     }
                 },
                 new SocialPost
@@ -467,11 +473,11 @@ namespace NpcSocial
                     Id = "post_seed_bg_sky_4",
                     Channel = "online",
                     AuthorId = "amb_sky_zhe",
-                    AuthorName = "阿哲_Z",
-                    AuthorTag = "Skyline · 深夜酒馆",
-                    StageDisplay = "购物中心",
+                    AuthorName = L.T("阿哲_Z", "Zed_Midnight"),
+                    AuthorTag = L.T("Skyline · 深夜酒馆", "Skyline · Midnight Bar"),
+                    StageDisplay = L.T("购物中心", "Shopping Mall"),
                     StatusTag = "",
-                    Caption = "刚从后巷吹风回来，这时间全城人都睡死了还是在暗中刷 Skyline？",
+                    Caption = L.T("刚从后巷吹风回来，这时间全城人都睡死了还是在暗中刷 Skyline？", "Back from getting some air in the back alley. Is the whole city asleep or quietly lurking on Skyline?"),
                     Unix = now - 3100.0,
                     Likes = 11,
                     LikedByMe = false,
@@ -487,11 +493,11 @@ namespace NpcSocial
                     Id = "post_seed_bg_loc_1",
                     Channel = "local",
                     AuthorId = "amb_loc_sato",
-                    AuthorName = "302室佐藤",
-                    AuthorTag = "现实 · 樱台公寓住户",
-                    StageDisplay = "住宅区",
+                    AuthorName = L.T("302室佐藤", "Sato_Apt302"),
+                    AuthorTag = L.T("现实 · 樱台公寓住户", "Real Life · Apt. 302 Neighbor"),
+                    StageDisplay = L.T("住宅区", "Sakuradai"),
                     StatusTag = "",
-                    Caption = "楼下垃圾站换了新分类牌，今天差点扔错塑料瓶被大爷瞪了一眼 #樱台日常",
+                    Caption = L.T("楼下垃圾站换了新分类牌，今天差点扔错塑料瓶被大爷瞪了一眼 #樱台日常", "They changed the recycling signs downstairs and I almost tossed a bottle in the wrong bin right in front of the super lmao #Sakuradai"),
                     Unix = now - 1900.0,
                     Likes = 5,
                     LikedByMe = false,
@@ -499,7 +505,7 @@ namespace NpcSocial
                     Visibility = "public",
                     LocalVisible = true,
                     Views = 24,
-                    Tags = new List<string> { "樱台日常" },
+                    Tags = new List<string> { L.T("樱台日常", "Sakuradai") },
                     Comments = new List<SocialPostComment>()
                 }
             };
@@ -522,16 +528,18 @@ namespace NpcSocial
         {
             NpcContact aya = new NpcContact();
             aya.Id = "npc_local_aya";
-            aya.Name = "白石彩";
-            aya.Tag = "现实 · 便利店兼职同学";
+            aya.Name = L.T("白石彩", "Aya Shiraishi");
+            aya.Tag = L.T("现实 · 便利店兼职同学", "Real Life · Store Clerk Classmate");
             aya.Channel = "local";
             aya.AvatarType = "NewFemale";
             aya.Body = 1;
             aya.Hair = 5;
             aya.Face = 2;
             aya.Size = 0.96f;
-            aya.Personality = "同校女大学生，在附近便利店和商店街兼职，观察力敏锐、嘴快心直，常和真菜香聊学校和打工见闻，完全不知道真菜香夜里的秘密。";
-            aya.Style = "活泼直爽、语速快、带点吐槽和同龄闺蜜感。";
+            aya.Personality = L.T(
+                "同校女大学生，在附近便利店和商店街兼职，观察力敏锐、嘴快心直，常和真菜香聊学校和打工见闻，完全不知道真菜香夜里的秘密。",
+                "A college classmate working part-time at the convenience store and shopping street. Sharp-eyed and outspoken, loves gossiping about campus and shifts — completely clueless about Manaka's late-night secret.");
+            aya.Style = L.T("活泼直爽、语速快、带点吐槽和同龄闺蜜感。", "Lively, candid, fast-talking bestie energy.");
             aya.PreferredStages = new List<string> { "Convenience", "ShoppingMall", "FashionShop", "Street" };
             aya.Affection = 12f;
             aya.Trust = 12f;
@@ -544,14 +552,14 @@ namespace NpcSocial
             aya.Unread = true;
             aya.Memory = new List<string>
             {
-                "在便利店兼职的同校同学白石彩，眼神很好使，最喜欢聊最近街区的新鲜事。"
+                L.T("在便利店兼职的同校同学白石彩，眼神很好使，最喜欢聊最近街区的新鲜事。", "Classmate Aya works part-time at the convenience store; sharp eyes and loves neighborhood gossip.")
             };
             aya.Chat = new List<SocialChatMessage>
             {
                 new SocialChatMessage
                 {
                     FromMe = false,
-                    Text = "真菜香！我今天便利店排班刚好闲着，你待会儿要是出门逛街的话叫我一声呀~",
+                    Text = L.T("真菜香！我今天便利店排班刚好闲着，你待会儿要是出门逛街的话叫我一声呀~", "Manaka! My convenience store shift is super slow today — hit me up if you head out shopping later~"),
                     Unix = now - 90.0,
                     System = false
                 }
@@ -567,11 +575,11 @@ namespace NpcSocial
                 Id = "post_seed_local_1",
                 Channel = "local",
                 AuthorId = "npc_local_rin",
-                AuthorName = "藤原凛",
-                AuthorTag = "现实 · 樱台公寓邻居",
-                StageDisplay = "便利店",
+                AuthorName = L.T("藤原凛", "Rin Fujiwara"),
+                AuthorTag = L.T("现实 · 樱台公寓邻居", "Real Life · Sakuradai Neighbor"),
+                StageDisplay = L.T("便利店", "Convenience Store"),
                 StatusTag = "",
-                Caption = "路过樱台便利店想买热饮结果只剩常温矿泉水，晚风吹得人直发抖…… #樱台日常",
+                Caption = L.T("路过樱台便利店想买热饮结果只剩常温矿泉水，晚风吹得人直发抖…… #樱台日常", "Stopped by the Sakuradai store for a hot drink and all they had left was room-temp water. Freezing out here... #Sakuradai"),
                 Unix = now - 420.0,
                 Likes = 3,
                 LikedByMe = false,
@@ -583,8 +591,8 @@ namespace NpcSocial
                 {
                     new SocialPostComment
                     {
-                        AuthorName = "藤原凛",
-                        Text = "便利店新出的草莓拿铁味道还不错～",
+                        AuthorName = L.T("藤原凛", "Rin Fujiwara"),
+                        Text = L.T("便利店新出的草莓拿铁味道还不错～", "The new strawberry latte at the store is actually pretty good~"),
                         Unix = now - 380.0,
                         FromMe = false
                     }
@@ -596,10 +604,10 @@ namespace NpcSocial
                 Channel = "online",
                 AuthorId = "npc_online_ren",
                 AuthorName = "Ren",
-                AuthorTag = "网友 · 同城夜聊",
-                StageDisplay = "站前广场",
+                AuthorTag = L.T("网友 · 同城夜聊", "Online · Night Owl"),
+                StageDisplay = L.T("站前广场", "Station Plaza"),
                 StatusTag = "",
-                Caption = "十一点多了站前广场居然一个人没有，风吹得挺舒服，同城还有没睡的吗",
+                Caption = L.T("十一点多了站前广场居然一个人没有，风吹得挺舒服，同城还有没睡的吗", "Past 11 PM and Station Plaza is completely deserted. Breeze feels nice — anyone else still awake tonight?"),
                 Unix = now - 240.0,
                 Likes = 5,
                 LikedByMe = false,
@@ -620,7 +628,7 @@ namespace NpcSocial
                 Id = "notif_seed_online_1",
                 Channel = "online",
                 ContactId = "npc_online_ren",
-                Text = "Ren 发来私信：晚上好啊，什么时候方便出来碰个面？",
+                Text = L.T("Ren 发来私信：晚上好啊，什么时候方便出来碰个面？", "DM from Ren: Evening! When are you free to meet up?"),
                 Unix = now - 60.0,
                 Read = false
             });
@@ -629,7 +637,7 @@ namespace NpcSocial
                 Id = "notif_seed_local_1",
                 Channel = "local",
                 ContactId = "npc_local_rin",
-                Text = "藤原凛 发来消息：在外面的时候随时叫我出来走走呀。",
+                Text = L.T("藤原凛 发来消息：在外面的时候随时叫我出来走走呀。", "Rin Fujiwara: Text me anytime you want to walk around outside."),
                 Unix = now - 120.0,
                 Read = false
             });
@@ -641,24 +649,24 @@ namespace NpcSocial
             data.Rooms.Add(new SocialRoom
             {
                 Id = "room_local_apt",
-                Name = "樱台公寓·住户群",
+                Name = L.T("樱台公寓·住户群", "Sakuradai Apt. Residents"),
                 Channel = "local",
-                Desc = "楼栋日常 · 快递/门禁/附近便利店",
-                Members = new List<string> { "藤原凛", "302室佐藤", "管理员大叔" },
+                Desc = L.T("楼栋日常 · 快递/门禁/附近便利店", "Building chat · deliveries, curfew & nearby shops"),
+                Members = new List<string> { L.T("藤原凛", "Rin Fujiwara"), L.T("302室佐藤", "Sato_Apt302"), L.T("管理员大叔", "Caretaker") },
                 Unread = false,
                 Messages = new List<SocialRoomMessage>
                 {
                     new SocialRoomMessage
                     {
-                        From = "管理员大叔",
-                        Text = "提醒各位住户，晚上十点后一楼大门记得随手关好。",
+                        From = L.T("管理员大叔", "Caretaker"),
+                        Text = L.T("提醒各位住户，晚上十点后一楼大门记得随手关好。", "Reminder to all residents: please latch the 1F entrance door after 10 PM."),
                         Unix = now - 1800.0,
                         FromMe = false
                     },
                     new SocialRoomMessage
                     {
-                        From = "藤原凛",
-                        Text = "收到！刚从便利店回来，外面今天风还挺凉的。",
+                        From = L.T("藤原凛", "Rin Fujiwara"),
+                        Text = L.T("收到！刚从便利店回来，外面今天风还挺凉的。", "Got it! Just got back from the store, it's chilly out tonight."),
                         Unix = now - 900.0,
                         FromMe = false
                     }
@@ -668,24 +676,24 @@ namespace NpcSocial
             data.Rooms.Add(new SocialRoom
             {
                 Id = "room_online_night",
-                Name = "深夜党·夜聊群",
+                Name = L.T("深夜党·夜聊群", "Late-Night Owls Group"),
                 Channel = "online",
-                Desc = "睡不着就进来聊两句（匿名群聊）",
-                Members = new List<string> { "Ren", "夜班小高", "失眠猫" },
+                Desc = L.T("睡不着就进来聊两句（匿名群聊）", "Can't sleep? Drop in and chat (anonymous)"),
+                Members = new List<string> { "Ren", L.T("夜班小高", "Taka_LateShift"), L.T("失眠猫", "InsomniaCat") },
                 Unread = false,
                 Messages = new List<SocialRoomMessage>
                 {
                     new SocialRoomMessage
                     {
-                        From = "失眠猫",
-                        Text = "又到半夜了，今天站前那边怎么这么安静。",
+                        From = L.T("失眠猫", "InsomniaCat"),
+                        Text = L.T("又到半夜了，今天站前那边怎么这么安静。", "Midnight again. Station Plaza looks oddly quiet tonight."),
                         Unix = now - 1500.0,
                         FromMe = false
                     },
                     new SocialRoomMessage
                     {
                         From = "Ren",
-                        Text = "刚路过广场，确实没几个人，不过夜景不错。",
+                        Text = L.T("刚路过广场，确实没几个人，不过夜景不错。", "Just walked past the plaza — barely a soul out, great night view though."),
                         Unix = now - 700.0,
                         FromMe = false
                     }
@@ -697,9 +705,9 @@ namespace NpcSocial
         {
             bool changed = false;
             if (data.Version < 2) { data.Version = 2; changed = true; }
-            if (string.IsNullOrWhiteSpace(data.SkylineBio)) { data.SkylineBio = "深夜散步与随拍 · 匿名账号"; changed = true; }
-            if (string.IsNullOrWhiteSpace(data.LocalBio)) { data.LocalBio = "樱台公寓普通住户 · 日常记录"; changed = true; }
-            if (string.IsNullOrWhiteSpace(data.PlayerPersona)) { data.PlayerPersona = "表面上是樱台公寓里文静安分的女学生真菜香，只有深夜在里网才会流露更大胆、渴望被注视的一面。"; changed = true; }
+            if (string.IsNullOrWhiteSpace(data.SkylineBio)) { data.SkylineBio = L.T("深夜散步与随拍 · 匿名账号", "Late-night walks & candid snaps · Anonymous"); changed = true; }
+            if (string.IsNullOrWhiteSpace(data.LocalBio)) { data.LocalBio = L.T("樱台公寓普通住户 · 日常记录", "Sakuradai Apt. resident · Everyday notes"); changed = true; }
+            if (string.IsNullOrWhiteSpace(data.PlayerPersona)) { data.PlayerPersona = L.T("表面上是樱台公寓里文静安分的女学生真菜香，只有深夜在里网才会流露更大胆、渴望被注视的一面。", "Quiet, well-behaved college student Manaka in Sakuradai Apt. by day — secretly craving attention and daring thrills late at night on Skyline."); changed = true; }
             if (data.BlockedUsers == null) { data.BlockedUsers = new List<string>(); changed = true; }
             if (data.FollowedUsers == null) { data.FollowedUsers = new List<string>(); changed = true; }
             if (data.Contacts == null) { data.Contacts = new List<NpcContact>(); changed = true; }
@@ -846,20 +854,20 @@ namespace NpcSocial
                         string full = PhotoService.ResolveFullPath(rel);
                         if (string.IsNullOrEmpty(full) || !File.Exists(full)) continue;
                         seenPaths.Add(rel);
-                        string meta = string.IsNullOrWhiteSpace(m.ImageDesc) ? (m.Text ?? "").Replace("[照片]", "").Trim() : m.ImageDesc.Trim();
+                        string meta = string.IsNullOrWhiteSpace(m.ImageDesc) ? (m.Text ?? "").Replace("[照片]", "").Replace("[Photo]", "").Trim() : m.ImageDesc.Trim();
                         data.Photos.Add(new SocialPhoto
                         {
                             Id = "photo_" + Guid.NewGuid().ToString("N").Substring(0, 8),
                             ImagePath = rel,
-                            StageDisplay = "历史存档",
+                            StageDisplay = L.T("历史存档", "Archive"),
                             Daytime = true,
-                            IsNsfw = meta.Contains("露出") || meta.Contains("大尺度"),
+                            IsNsfw = meta.Contains("露出") || meta.Contains("大尺度") || meta.IndexOf("expos", StringComparison.OrdinalIgnoreCase) >= 0 || meta.IndexOf("nsfw", StringComparison.OrdinalIgnoreCase) >= 0,
                             Aspect = 1.777f,
                             Unix = m.Unix,
                             SceneMeta = meta,
                             AiDescription = "",
                             AiAnalyzed = false,
-                            AiStatus = "未识图（点详情可重新识图）"
+                            AiStatus = L.T("未识图（点详情可重新识图）", "Not analyzed (open details to scan)")
                         });
                         changed = true;
                     }
@@ -877,7 +885,7 @@ namespace NpcSocial
                     {
                         Id = "photo_" + Guid.NewGuid().ToString("N").Substring(0, 8),
                         ImagePath = rel,
-                        StageDisplay = string.IsNullOrEmpty(p.StageDisplay) ? "历史动态" : p.StageDisplay,
+                        StageDisplay = string.IsNullOrEmpty(p.StageDisplay) ? L.T("历史动态", "Past Post") : p.StageDisplay,
                         Daytime = true,
                         IsNsfw = p.Nsfw,
                         Aspect = 1.777f,
@@ -885,7 +893,7 @@ namespace NpcSocial
                         SceneMeta = string.IsNullOrWhiteSpace(p.ImageDesc) ? p.Caption : p.ImageDesc,
                         AiDescription = "",
                         AiAnalyzed = false,
-                        AiStatus = "未识图（点详情可重新识图）"
+                        AiStatus = L.T("未识图（点详情可重新识图）", "Not analyzed (open details to scan)")
                     });
                     changed = true;
                 }
@@ -1132,9 +1140,9 @@ namespace NpcSocial
             error = "";
 
             string cleanName = string.IsNullOrWhiteSpace(authorName) ? "" : authorName.Trim();
-            if (cleanName == "me" || cleanName == "M-chan" || cleanName == "真菜香" || authorId == "me")
+            if (L.IsPlayerName(cleanName) || authorId == "me")
             {
-                error = "不能私信自己";
+                error = L.T("不能私信自己", "You can't DM yourself");
                 return false;
             }
 
@@ -1150,7 +1158,9 @@ namespace NpcSocial
 
             if (CountDynamicContacts() >= MaxDynamicContacts)
             {
-                error = "已转正 " + MaxDynamicContacts + " 位新联系人，请先在不需要的联系人主页点「移出联系人」后再添加。";
+                error = L.T(
+                    "已转正 " + MaxDynamicContacts + " 位新联系人，请先在不需要的联系人主页点「移出联系人」后再添加。",
+                    "Max " + MaxDynamicContacts + " promoted contacts reached. Remove one from their profile first.");
                 return false;
             }
 
@@ -1165,10 +1175,11 @@ namespace NpcSocial
             {
                 if (string.IsNullOrEmpty(cleanName))
                 {
-                    error = "未找到该用户";
+                    error = L.T("未找到该用户", "User not found");
                     return false;
                 }
-                string inferredGender = (cleanName.Contains("哥") || cleanName.Contains("弟") || cleanName.Contains("叔") || cleanName.Contains("男") || cleanName.Contains("学长"))
+                string inferredGender = (cleanName.Contains("哥") || cleanName.Contains("弟") || cleanName.Contains("叔") || cleanName.Contains("男") || cleanName.Contains("学长")
+                    || cleanName.IndexOf("mr", StringComparison.OrdinalIgnoreCase) >= 0 || cleanName.IndexOf("bro", StringComparison.OrdinalIgnoreCase) >= 0 || cleanName.IndexOf("guy", StringComparison.OrdinalIgnoreCase) >= 0)
                     ? "male"
                     : (StoreRng.Next(2) == 0 ? "female" : "male");
                 string av;
@@ -1181,12 +1192,12 @@ namespace NpcSocial
                     Name = cleanName,
                     Channel = ch,
                     Gender = inferredGender,
-                    Tag = ch == "online" ? "Skyline · 同城网友" : "现实 · 同城熟人",
-                    Bio = "平时会在社区里冒个泡聊聊近况。",
+                    Tag = ch == "online" ? L.T("Skyline · 同城网友", "Skyline · Local Netizen") : L.T("现实 · 同城熟人", "Real Life · Local"),
+                    Bio = L.T("平时会在社区里冒个泡聊聊近况。", "Drops into the local feed from time to time."),
                     Personality = ch == "online"
-                        ? ("活跃在 Skyline 的" + (inferredGender == "male" ? "男性" : "女性") + "网友「" + cleanName + "」，对夜间街区和日常话题很有共鸣。")
-                        : ("生活在樱台街区附近的" + (inferredGender == "male" ? "男性" : "女性") + "「" + cleanName + "」，平时语气自然随和。"),
-                    Style = "自然简短、贴近真人发消息的口吻。",
+                        ? L.T("活跃在 Skyline 的" + (inferredGender == "male" ? "男性" : "女性") + "网友「" + cleanName + "」，对夜间街区和日常话题很有共鸣。", "A " + inferredGender + " Skyline user \"" + cleanName + "\" who resonates with late-night city life.")
+                        : L.T("生活在樱台街区附近的" + (inferredGender == "male" ? "男性" : "女性") + "「" + cleanName + "」，平时语气自然随和。", "A " + inferredGender + " local \"" + cleanName + "\" around Sakuradai with an easygoing tone."),
+                    Style = L.T("自然简短、贴近真人发消息的口吻。", "Natural, concise, like real texting."),
                     PreferredStages = ch == "online"
                         ? new List<string> { "StationFront", "Street", "ShoppingMall", "Park" }
                         : new List<string> { "Residence", "Convenience", "Park", "Street" },
@@ -1204,15 +1215,15 @@ namespace NpcSocial
                 Id = "npc_dyn_" + Guid.NewGuid().ToString("N").Substring(0, 8),
                 IsDynamic = true,
                 Name = amb.Name,
-                Tag = string.IsNullOrWhiteSpace(amb.Tag) ? (amb.Channel == "online" ? "Skyline · 新结识" : "现实 · 新结识") : amb.Tag,
+                Tag = string.IsNullOrWhiteSpace(amb.Tag) ? (amb.Channel == "online" ? L.T("Skyline · 新结识", "Skyline · New Friend") : L.T("现实 · 新结识", "Real Life · New Contact")) : amb.Tag,
                 Channel = amb.Channel,
                 AvatarType = string.IsNullOrEmpty(amb.AvatarType) ? (amb.Gender == "male" ? "NewMale" : "NewFemale") : amb.AvatarType,
                 Body = amb.Body,
                 Hair = amb.Hair,
                 Face = amb.Face,
                 Size = amb.Size > 0.1f ? amb.Size : 1f,
-                Personality = string.IsNullOrWhiteSpace(amb.Personality) ? (amb.Bio + "（同城活跃网友）") : amb.Personality,
-                Style = string.IsNullOrWhiteSpace(amb.Style) ? "自然口语、简短回复。" : amb.Style,
+                Personality = string.IsNullOrWhiteSpace(amb.Personality) ? (amb.Bio + L.T("（同城活跃网友）", " (Active local)")) : amb.Personality,
+                Style = string.IsNullOrWhiteSpace(amb.Style) ? L.T("自然口语、简短回复。", "Natural, concise replies.") : amb.Style,
                 PreferredStages = (amb.PreferredStages != null && amb.PreferredStages.Count > 0)
                     ? new List<string>(amb.PreferredStages)
                     : (amb.Channel == "online" ? new List<string> { "StationFront", "Street", "ShoppingMall", "Park" } : new List<string> { "Residence", "Convenience", "Park", "Street" }),
@@ -1226,20 +1237,24 @@ namespace NpcSocial
 
             if (!string.IsNullOrWhiteSpace(amb.Bio))
             {
-                created.AddMemory("简介：" + amb.Bio);
+                created.AddMemory(L.T("简介：", "Bio: ") + amb.Bio);
             }
             if (!string.IsNullOrWhiteSpace(triggerPostCaption))
             {
                 string shortCap = triggerPostCaption.Trim();
                 if (shortCap.Length > 45) shortCap = shortCap.Substring(0, 45) + "...";
-                created.AddMemory("玩家在" + (amb.Channel == "online" ? "Skyline" : "现实动态") + "看到「" + shortCap + "」后主动私信搭话。");
+                created.AddMemory(L.T(
+                    "玩家在" + (amb.Channel == "online" ? "Skyline" : "现实动态") + "看到「" + shortCap + "」后主动私信搭话。",
+                    "Player saw \"" + shortCap + "\" on " + (amb.Channel == "online" ? "Skyline" : "Message") + " and started a DM."));
             }
             created.Chat.Add(new SocialChatMessage
             {
                 FromMe = false,
                 System = true,
                 Unix = NowUnix(),
-                Text = "已将「" + created.Name + "」从社区路人转正为独立联系人（固定 3D 形象与记忆已建立，可以直接聊天或邀约见面）。"
+                Text = L.T(
+                    "已将「" + created.Name + "」从社区路人转正为独立联系人（固定 3D 形象与记忆已建立，可以直接聊天或邀约见面）。",
+                    "Promoted \"" + created.Name + "\" to a persistent contact with fixed 3D appearance & memory — ready to chat or invite!")
             });
 
             lock (Sync)
@@ -1272,12 +1287,12 @@ namespace NpcSocial
             error = "";
             if (string.IsNullOrEmpty(contactId))
             {
-                error = "联系人不存在";
+                error = L.T("联系人不存在", "Contact does not exist");
                 return false;
             }
             if (NpcPresenceManager.IsActiveFor(contactId))
             {
-                error = "对方当前正在 3D 场景中，请先结束会面再移出。";
+                error = L.T("对方当前正在 3D 场景中，请先结束会面再移出。", "This NPC is currently active in 3D — end the meetup first.");
                 return false;
             }
 
@@ -1286,7 +1301,7 @@ namespace NpcSocial
             {
                 if (Data == null || Data.Contacts == null)
                 {
-                    error = "存档未加载";
+                    error = L.T("存档未加载", "Save data not loaded");
                     return false;
                 }
                 for (int i = Data.Contacts.Count - 1; i >= 0; i--)
@@ -1296,7 +1311,7 @@ namespace NpcSocial
                     {
                         if (!c.IsDynamic)
                         {
-                            error = "核心固定联系人不可移出";
+                            error = L.T("核心固定联系人不可移出", "Core preset contacts cannot be removed");
                             return false;
                         }
                         string cname = c.Name;
@@ -1318,7 +1333,7 @@ namespace NpcSocial
             }
             if (!removed)
             {
-                error = "未找到该动态联系人";
+                error = L.T("未找到该动态联系人", "Promoted contact not found");
                 return false;
             }
             SaveNow();
@@ -1808,7 +1823,7 @@ namespace NpcSocial
                 Id = "room_" + Guid.NewGuid().ToString("N").Substring(0, 8),
                 Name = name.Trim(),
                 Channel = ch,
-                Desc = string.IsNullOrWhiteSpace(desc) ? (ch == "online" ? "自定义线上群聊" : "自定义现实群聊") : desc.Trim(),
+                Desc = string.IsNullOrWhiteSpace(desc) ? (ch == "online" ? L.T("自定义线上群聊", "Custom Online Group") : L.T("自定义现实群聊", "Custom Local Group")) : desc.Trim(),
                 Members = new List<string>(),
                 Messages = new List<SocialRoomMessage>(),
                 Unread = false
@@ -1842,8 +1857,8 @@ namespace NpcSocial
                         if (r.Messages == null) r.Messages = new List<SocialRoomMessage>();
                         r.Messages.Add(new SocialRoomMessage
                         {
-                            From = "系统",
-                            Text = clean + " 加入了群聊",
+                            From = L.T("系统", "System"),
+                            Text = L.T(clean + " 加入了群聊", clean + " joined the group"),
                             Unix = NowUnix(),
                             FromMe = false
                         });

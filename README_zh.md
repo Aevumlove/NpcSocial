@@ -1,10 +1,10 @@
 [English](README.md) | **简体中文**
 
-# NpcSocial (`v0.1.4`)
+# NpcSocial (`v0.1.5`)
 
 《Secret Flasher Manaka》的游戏内 **双身份 AI 社交平台 + 3D NPC 实体互动** BepInEx 6 (IL2CPP) Mod。
 
-无需外部 Node.js 后端，单 DLL 即装即用；未配置 API Key 时内置本地测试回复，接入任意 OpenAI 兼容接口（与可选副裁判/识图模型）即可解锁完整 AI 对话、记忆提炼、多模态识图与后台动态生成。
+现已支持 **简体中文 / English 完整双语**（支持设置页一键实时切换，并提供中文默认版 `NpcSocial.dll` 与英文默认版 `NpcSocial_en.dll` 双构建）。无需外部 Node.js 后端，单 DLL 即装即用；未配置 API Key 时内置本地测试回复，接入任意 OpenAI 兼容接口（与可选副裁判/识图模型）即可解锁完整 AI 对话、记忆提炼、多模态识图与后台动态生成。
 
 ---
 
@@ -26,7 +26,13 @@
 
 ---
 
-## 更新日志（`v0.1.4`）
+## 更新日志（`v0.1.5`）
+
+- **全量中英双语支持（`Loc.cs`）**：完整本地化所有手机界面（OS 桌面/动态/消息/群聊/相册/通知/个人主页/设置）、3D 浮标/交互菜单、默认联系人/群聊存档、路人动态/偷拍文案、AI System Prompt / 裁判 / 多模态识图提示词以及本地离线回复。
+- **设置页一键语言切换 & 双版本构建**：在设置页顶部新增语言一键切换按钮（写入 `[General] Language`），同时在 Releases 中提供英文默认版 `NpcSocial_en.dll`（`-Lang en` / `DEFAULT_LANG_EN`）与中文默认版 `NpcSocial.dll`（`-Lang zh`）。
+- **API 地址自动补全 & HTML 错误诊断**：自动补全 `/v4`（如智谱 BigModel）和纯域名根路径至 `.../chat/completions`，并检测反代/404 返回 HTML 网页的情况直接给出明确提示，不再抛出 `JsonReaderException`。
+
+### 更早更新（`v0.1.4`）
 
 - **一键「免打扰 / 暂停后台」开关**：顶部栏与设置页随时切换（写入配置重启保持），关闭后台主动私信、偶遇、自动刷帖与路人偷拍，零未读打扰、零后台消耗。
 - **工坊视觉判定 `SfmFix.VisualExposure` 零依赖软联动**：检测到 `SfmFix.VisualExposure.dll` 时自动接管路人偷拍、同行望风、露出挑战与熟人撞见的真实视线/部位判定（设置可关）。
@@ -62,11 +68,12 @@
 
 ---
 
-## 模块结构（23 个 `.cs` 源码文件）
+## 模块结构（24 个 `.cs` 源码文件）
 
 | 文件 | 职责 |
 |---|---|
-| `Plugin.cs` | BepInEx 插件入口、配置绑定（`Controls` / `UI` / `Gameplay` / `AI` / `AI_Judge` / `AI_Prompt`）与显式 Harmony 补丁注册 |
+| `Plugin.cs` | BepInEx 插件入口、配置绑定（`General` / `Controls` / `UI` / `Gameplay` / `AI` / `AI_Judge` / `AI_Prompt`）与显式 Harmony 补丁注册 |
+| `Loc.cs` | 中英双语本地化核心（`zh` / `en`）、`DEFAULT_LANG_EN` 默认语言切换、玩家名与频道标签适配 |
 | `SocialModels.cs` | 存档、联系人、动态帖、评论、相册、背景账号与群聊数据结构 |
 | `SocialStore.cs` | `save.json` 线程安全持久化、预设角色、外观池与背景网友转正逻辑 |
 | `ChatService.cs` | OpenAI 兼容写手/裁判/Vision 识图请求、异步好感/怀疑度/记忆判定、自定义提示词注入、掉马危机结算 |
@@ -97,7 +104,11 @@
 项目使用 **C# 5 (`/langversion:5`)**（通过系统自带 .NET Framework `csc.exe` 编译，直接引用游戏运行时 `.NET 6` 与 `BepInEx\interop` 程序集，无需额外安装完整 .NET SDK）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\SecretFlasherManaka"
+# 中文默认版 -> bin\NpcSocial.dll
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\SecretFlasherManaka" -Lang zh
+
+# 英文默认版 -> bin\NpcSocial_en.dll
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -GameDir "D:\Games\SecretFlasherManaka" -Lang en
 ```
 
 也支持通过环境变量或额外参数指定路径：
@@ -108,7 +119,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
 如果系统自带的 `.NET 6` 运行时不在默认 `C:\Program Files\dotnet\shared\Microsoft.NETCore.App\6.*`（且游戏目录下无 `dotnet\`），可加 `-DotNetDir "你的 .NET 6 目录"`。  
-编译成功后会输出到 `bin\NpcSocial.dll`，复制到游戏 `BepInEx\plugins\NpcSocial.dll` 即可运行。
+编译成功后会输出到 `bin\NpcSocial.dll`（或加 `-Lang en` 输出 `bin\NpcSocial_en.dll`），按需二选一复制到游戏 `BepInEx\plugins\` 即可运行。
 
 ---
 

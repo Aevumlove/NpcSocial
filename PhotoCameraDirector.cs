@@ -143,12 +143,12 @@ namespace NpcSocial
             err = "";
             if (!PhotoService.IsInPlayableScene() || PlayerData.gameover)
             {
-                err = "请先进入游戏场景后再使用拍照";
+                err = L.T("请先进入游戏场景后再使用拍照", "Enter a playable scene before using the camera");
                 return false;
             }
             if (capturing)
             {
-                err = "正在拍照模式中";
+                err = L.T("正在拍照模式中", "Camera mode is already active");
                 return false;
             }
 
@@ -160,7 +160,7 @@ namespace NpcSocial
                 string st = stateField.GetValue(inst) as string;
                 if (!string.IsNullOrEmpty(st) && st != "idle")
                 {
-                    err = "拍照模式当前忙碌（" + st + "）";
+                    err = L.T("拍照模式当前忙碌（" + st + "）", "Camera mode busy (" + st + ")");
                     return false;
                 }
 
@@ -200,7 +200,9 @@ namespace NpcSocial
                     TryDisablePlayerLookAt();
                     returnMode = mode;
                     returnTarget = target ?? "";
-                    Notify(freeze ? "进入相册拍照（时停）· 确认后自动存入相册并 AI 识图" : "进入相册拍照 · 确认后自动存入相册并 AI 识图");
+                    Notify(freeze
+                        ? L.T("进入相册拍照（时停）· 确认后自动存入相册并 AI 识图", "Album Camera (Frozen) · Confirm to save & run AI vision")
+                        : L.T("进入相册拍照 · 确认后自动存入相册并 AI 识图", "Album Camera · Confirm to save & run AI vision"));
                     return true;
                 }
             }
@@ -264,13 +266,13 @@ namespace NpcSocial
                         SocialPhoto photo = BuildPhotoRecord(capRes);
                         SocialStore.AddPhoto(photo);
                         NpcPresenceManager.NotifyPhotoTakenForDare(photo);
-                        Notify("照片已存入相册，正在 AI 识图...");
+                        Notify(L.T("照片已存入相册，正在 AI 识图...", "Photo saved to Album, running AI vision..."));
                         ChatService.AnalyzeAlbumPhotoAsync(photo, delegate { SocialOverlay.RefreshIfOpen(); });
                         ApplyReturnAction(returnMode, returnTarget, photo);
                     }
                     else
                     {
-                        Notify(string.IsNullOrEmpty(err) ? "拍照保存失败" : err);
+                        Notify(string.IsNullOrEmpty(err) ? L.T("拍照保存失败", "Failed to save photo") : err);
                         ReopenOnCancelIfNeeded();
                     }
                     returnMode = CameraReturnMode.None;
@@ -346,9 +348,9 @@ namespace NpcSocial
                 {
                     compId = NpcPresenceManager.ActiveContact.Id ?? "";
                     compName = NpcPresenceManager.ActiveContact.Name ?? "";
-                    if (!string.IsNullOrEmpty(compName) && !cleanMeta.Contains("同框"))
+                    if (!string.IsNullOrEmpty(compName) && !cleanMeta.Contains("同框") && cleanMeta.IndexOf("co-photo", StringComparison.OrdinalIgnoreCase) < 0)
                     {
-                        cleanMeta = cleanMeta + "（与" + compName + "同框合照）";
+                        cleanMeta = cleanMeta + L.T("（与" + compName + "同框合照）", " (co-photo with " + compName + ")");
                     }
                 }
             }
@@ -360,12 +362,12 @@ namespace NpcSocial
             try
             {
                 stageDisp = (PlayerData.stage == StageType.None && PlayerController.Instance != null)
-                    ? "公寓"
+                    ? L.T("公寓", "Apartment")
                     : StageNames.Display(PlayerData.stage.ToString());
             }
             catch
             {
-                stageDisp = "公寓";
+                stageDisp = L.T("公寓", "Apartment");
             }
 
             return new SocialPhoto
@@ -380,7 +382,7 @@ namespace NpcSocial
                 SceneMeta = cleanMeta,
                 AiDescription = "",
                 AiAnalyzed = false,
-                AiStatus = ChatService.IsVisionEnabled() ? "AI 识图中..." : "未开启识图",
+                AiStatus = ChatService.IsVisionEnabled() ? L.T("AI 识图中...", "AI analyzing...") : L.T("未开启识图", "Vision off"),
                 CompanionId = compId,
                 CompanionName = compName,
                 PlayerInFrame = capRes.PlayerInFrame,

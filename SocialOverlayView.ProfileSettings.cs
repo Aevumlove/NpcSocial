@@ -10,7 +10,7 @@ namespace NpcSocial
     public partial class SocialOverlayView
     {
         // ==========================================
-        // 3. 通知
+        // 3. Notifications
         // ==========================================
         private void BuildNotificationsView()
         {
@@ -18,14 +18,14 @@ namespace NpcSocial
             head.GetComponent<Image>().raycastTarget = false;
             UiKit.Anchor(head, new Vector2(0f, 0.91f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
-            TextMeshProUGUI title = UiKit.Text(head.transform, "通知", 20f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI title = UiKit.Text(head.transform, L.T("通知", "Alerts"), 20f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(title.gameObject, new Vector2(0.01f, 0f), new Vector2(0.5f, 1f), Vector2.zero, Vector2.zero);
 
-            Button readAll = UiKit.Button(head.transform, "全部已读", 14f, UiKit.Primary, Color.white, delegate
+            Button readAll = UiKit.Button(head.transform, L.T("全部已读", "Mark Read"), 14f, UiKit.Primary, Color.white, delegate
             {
                 SocialStore.MarkNotificationsRead(null);
                 RefreshAll();
-                ShowToast("已全部标记已读");
+                ShowToast(L.T("已全部标记已读", "All marked as read"));
             });
             UiKit.Anchor(readAll.gameObject, new Vector2(0.80f, 0.14f), new Vector2(0.99f, 0.86f), Vector2.zero, Vector2.zero);
 
@@ -36,7 +36,7 @@ namespace NpcSocial
             List<SocialNotification> notes = SocialStore.SnapshotNotifications(null);
             if (notes.Count == 0)
             {
-                AddInfoRow(listContent, "还没有通知。", 60f);
+                AddInfoRow(listContent, L.T("还没有通知。", "No notifications yet."), 60f);
                 return;
             }
 
@@ -76,7 +76,7 @@ namespace NpcSocial
         }
 
         // ==========================================
-        // 4. 我
+        // 4. Me
         // ==========================================
         private void BuildProfileView()
         {
@@ -86,17 +86,17 @@ namespace NpcSocial
 
             bool isOnline = activeChannel == "online";
             GameObject cover = UiKit.Row(content, 82f, isOnline ? new Color(0.32f, 0.14f, 0.34f, 1f) : new Color(0.18f, 0.22f, 0.36f, 1f), null);
-            TextMeshProUGUI coverTxt = UiKit.Text(cover.transform, isOnline ? "Skyline  ·  M-chan" : "Message  ·  樱台公寓", 18f, new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.BottomLeft);
+            TextMeshProUGUI coverTxt = UiKit.Text(cover.transform, isOnline ? "Skyline  ·  M-chan" : L.T("Message  ·  樱台公寓", "Message  ·  Sakuradai Apt"), 18f, new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.BottomLeft);
             UiKit.Stretch(coverTxt.gameObject, 16f, 10f, 16f, 10f);
 
             GameObject profileCard = UiKit.CardRow(content, 108f, UiKit.Card, UiKit.Line, null);
-            GameObject av = UiKit.Avatar(profileCard.transform, isOnline ? "M" : "真", UiKit.Primary, 26f);
+            GameObject av = UiKit.Avatar(profileCard.transform, isOnline ? "M" : L.T("真", "M"), UiKit.Primary, 26f);
             UiKit.Anchor(av, new Vector2(0.03f, 0.5f), new Vector2(0.03f, 0.5f), new Vector2(0f, -28f), new Vector2(56f, 28f));
 
-            TextMeshProUGUI pName = UiKit.Text(profileCard.transform, isOnline ? "M-chan" : "真菜香", 21f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI pName = UiKit.Text(profileCard.transform, L.PlayerNameFor(activeChannel), 21f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(pName.gameObject, new Vector2(0.03f, 0.54f), new Vector2(0.74f, 0.90f), new Vector2(66f, 0f), Vector2.zero);
 
-            Button editBtn = UiKit.BorderButton(profileCard.transform, editingProfile ? "收起编辑" : "编辑资料", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button editBtn = UiKit.BorderButton(profileCard.transform, editingProfile ? L.T("收起编辑", "Done") : L.T("编辑资料", "Edit Profile"), 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 if (!editingProfile)
                 {
@@ -127,28 +127,28 @@ namespace NpcSocial
             }
             string pDesc = !string.IsNullOrWhiteSpace(savedBio)
                 ? savedBio
-                : (isOnline ? "深夜散步与随拍 · 匿名账号" : "樱台公寓普通住户 · 日常记录");
+                : (isOnline ? L.T("深夜散步与随拍 · 匿名账号", "Late-night walks & snapshots · Alt account") : L.T("樱台公寓普通住户 · 日常记录", "Sakuradai Apt resident · Daily notes"));
             TextMeshProUGUI pBio = UiKit.Text(profileCard.transform, UiKit.Escape(pDesc), 14f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(pBio.gameObject, new Vector2(0.03f, 0.12f), new Vector2(0.96f, 0.54f), new Vector2(66f, 0f), Vector2.zero);
 
             if (editingProfile)
             {
                 GameObject ed = UiKit.CardRow(content, 206f, UiKit.Card2, UiKit.Purple, null);
-                TextMeshProUGUI l1 = UiKit.Text(ed.transform, (isOnline ? "Skyline 简介" : "Message 现实简介"), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+                TextMeshProUGUI l1 = UiKit.Text(ed.transform, (isOnline ? L.T("Skyline 简介", "Skyline Bio") : L.T("Message 现实简介", "Message Bio")), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
                 UiKit.Anchor(l1.gameObject, new Vector2(0.03f, 0.82f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero);
 
-                profileBioInput = UiKit.Input(ed.transform, "写一句账号个人简介...");
+                profileBioInput = UiKit.Input(ed.transform, L.T("写一句账号个人简介...", "Write a short bio..."));
                 profileBioInput.text = editBio ?? "";
                 UiKit.Anchor(profileBioInput.gameObject, new Vector2(0.03f, 0.60f), new Vector2(0.97f, 0.81f), Vector2.zero, Vector2.zero);
 
-                TextMeshProUGUI l2 = UiKit.Text(ed.transform, "AI 对你的人设印象（所有 NPC 聊天都会参考）", 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+                TextMeshProUGUI l2 = UiKit.Text(ed.transform, L.T("AI 对你的人设印象（所有 NPC 聊天都会参考）", "Your Persona for AI (used by all NPC chats)"), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
                 UiKit.Anchor(l2.gameObject, new Vector2(0.03f, 0.44f), new Vector2(0.97f, 0.58f), Vector2.zero, Vector2.zero);
 
-                profilePersonaInput = UiKit.Input(ed.transform, "描述你想扮演的双面设定...");
+                profilePersonaInput = UiKit.Input(ed.transform, L.T("描述你想扮演的双面设定...", "Describe your double-life persona..."));
                 profilePersonaInput.text = editPersona ?? "";
                 UiKit.Anchor(profilePersonaInput.gameObject, new Vector2(0.03f, 0.22f), new Vector2(0.97f, 0.43f), Vector2.zero, Vector2.zero);
 
-                Button saveProfBtn = UiKit.Button(ed.transform, "保存资料", 14f, UiKit.Primary, Color.white, delegate
+                Button saveProfBtn = UiKit.Button(ed.transform, L.T("保存资料", "Save"), 14f, UiKit.Primary, Color.white, delegate
                 {
                     string nb = profileBioInput != null ? (profileBioInput.text ?? "").Trim() : (editBio ?? "").Trim();
                     string np = profilePersonaInput != null ? (profilePersonaInput.text ?? "").Trim() : (editPersona ?? "").Trim();
@@ -163,12 +163,12 @@ namespace NpcSocial
                     }
                     SocialStore.SaveNow();
                     editingProfile = false;
-                    ShowToast("个人资料与人设已保存");
+                    ShowToast(L.T("个人资料与人设已保存", "Profile & persona saved"));
                     RefreshAll();
                 });
                 UiKit.Anchor(saveProfBtn.gameObject, new Vector2(0.03f, 0.04f), new Vector2(0.48f, 0.19f), Vector2.zero, Vector2.zero);
 
-                Button cancelProfBtn = UiKit.BorderButton(ed.transform, "取消", 14f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
+                Button cancelProfBtn = UiKit.BorderButton(ed.transform, L.T("取消", "Cancel"), 14f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
                 {
                     editingProfile = false;
                     RefreshAll();
@@ -188,11 +188,11 @@ namespace NpcSocial
             }
 
             GameObject statsRow = UiKit.Row(content, 72f, new Color(0f, 0f, 0f, 0f), null);
-            BuildStatBox(statsRow.transform, 0.00f, 0.32f, contacts.Count.ToString(), "独立 NPC");
-            BuildStatBox(statsRow.transform, 0.34f, 0.66f, totalVisits.ToString(), "线下见面");
-            BuildStatBox(statsRow.transform, 0.68f, 1.00f, myPosts.Count.ToString(), "我的动态");
+            BuildStatBox(statsRow.transform, 0.00f, 0.32f, contacts.Count.ToString(), L.T("独立 NPC", "Contacts"));
+            BuildStatBox(statsRow.transform, 0.34f, 0.66f, totalVisits.ToString(), L.T("线下见面", "Meetups"));
+            BuildStatBox(statsRow.transform, 0.68f, 1.00f, myPosts.Count.ToString(), L.T("我的动态", "My Posts"));
 
-            AddSectionTitle(content, "NPC 关系一览");
+            AddSectionTitle(content, L.T("NPC 关系一览", "NPC Relationships"));
             bool debugRel = Plugin.ShowRelationDebug != null && Plugin.ShowRelationDebug.Value;
             for (int i = 0; i < contacts.Count; i++)
             {
@@ -217,15 +217,15 @@ namespace NpcSocial
                 }
                 else
                 {
-                    TextMeshProUGUI sTxt = UiKit.Text(row.transform, "线下见面 " + c.Visits + " 次 · 点击打开聊天", 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+                    TextMeshProUGUI sTxt = UiKit.Text(row.transform, L.T("线下见面 " + c.Visits + " 次 · 点击打开聊天", "Met " + c.Visits + "x · Click to chat"), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
                     UiKit.Anchor(sTxt.gameObject, new Vector2(0.03f, 0.12f), new Vector2(0.95f, 0.46f), Vector2.zero, Vector2.zero);
                 }
             }
 
-            AddSectionTitle(content, "我的帖子");
+            AddSectionTitle(content, L.T("我的帖子", "My Posts"));
             if (myPosts.Count == 0)
             {
-                AddInfoRow(content, "还没有发过动态。", 48f);
+                AddInfoRow(content, L.T("还没有发过动态。", "No posts yet."), 48f);
             }
             else
             {
@@ -295,11 +295,32 @@ namespace NpcSocial
             ScrollRect scroll = UiKit.Scroll(mainBody.transform, out content);
             UiKit.Stretch(scroll.gameObject, 0f, 0f, 0f, 0f);
 
-            AddSectionTitle(content, "主接口：写手模型 [AI]（专注纯文本对话与发帖）");
+            AddSectionTitle(content, L.T("语言 / Language", "Language / 语言"));
+            GameObject rowLang = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
+            string langDesc = L.IsEn
+                ? "Display & AI Language: English (click to switch to 简体中文)"
+                : "界面与 AI 对话语言：简体中文（点击切换为 English）";
+            Button langBtn = UiKit.BorderButton(rowLang.transform, langDesc, 14f, UiKit.Card2, UiKit.Purple, UiKit.Ink, delegate
+            {
+                string nextLang = L.IsEn ? "zh" : "en";
+                if (Plugin.Language != null) Plugin.Language.Value = nextLang;
+                try
+                {
+                    if (Plugin.PluginConfig != null) Plugin.PluginConfig.Save();
+                }
+                catch
+                {
+                }
+                ShowToast(nextLang == "en" ? "Switched language to English" : "已切换界面语言为简体中文");
+                RefreshAll();
+            });
+            UiKit.Stretch(langBtn.gameObject, 0f, 0f, 0f, 0f);
+
+            AddSectionTitle(content, L.T("主接口：写手模型 [AI]（专注纯文本对话与发帖）", "Primary API: Writer Model [AI] (Text Dialogue & Posts)"));
 
             // Row 1: AI toggle
             GameObject rowAiToggle = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button aiToggle = UiKit.ToggleButton(rowAiToggle.transform, "启用 OpenAI 兼容接口（关闭则走本地测试回复）", editAiEnabled, delegate
+            Button aiToggle = UiKit.ToggleButton(rowAiToggle.transform, L.T("启用 OpenAI 兼容接口（关闭则走本地测试回复）", "Enable OpenAI-compatible API (off = offline fallback)"), editAiEnabled, delegate
             {
                 editAiEnabled = !editAiEnabled;
                 RefreshAll();
@@ -307,86 +328,86 @@ namespace NpcSocial
             UiKit.Stretch(aiToggle.gameObject, 0f, 0f, 0f, 0f);
 
             // Row 2-3: API URL + Paste
-            AddSettingsLabel(content, "接口地址（OpenAI 兼容，如 https://api.openai.com/v1 或 .../chat/completions）");
+            AddSettingsLabel(content, L.T("接口地址（OpenAI 兼容，如 https://api.openai.com/v1 或 .../chat/completions）", "API Endpoint URL (OpenAI-compatible, e.g. https://api.openai.com/v1 or .../chat/completions)"));
             GameObject rowUrl = UiKit.Row(content, 46f, new Color(0f, 0f, 0f, 0f), null);
             cfgUrlInput = UiKit.Input(rowUrl.transform, "https://.../v1/chat/completions");
             cfgUrlInput.text = editApiUrl ?? "";
             UiKit.Anchor(cfgUrlInput.gameObject, new Vector2(0f, 0f), new Vector2(0.84f, 1f), Vector2.zero, Vector2.zero);
 
-            Button pasteUrlBtn = UiKit.BorderButton(rowUrl.transform, "粘贴", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button pasteUrlBtn = UiKit.BorderButton(rowUrl.transform, L.T("粘贴", "Paste"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 string clip = ReadClipboard();
                 if (string.IsNullOrEmpty(clip))
                 {
-                    ShowToast("剪贴板为空");
+                    ShowToast(L.T("剪贴板为空", "Clipboard is empty"));
                     return;
                 }
                 SyncSettingsDraftFromInputs();
                 editApiUrl = clip;
                 RefreshAll();
-                ShowToast("已粘贴接口地址");
+                ShowToast(L.T("已粘贴接口地址", "Pasted endpoint URL"));
             });
             UiKit.Anchor(pasteUrlBtn.gameObject, new Vector2(0.855f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
             // Row 4-5: API Key + Show/Hide + Paste
-            AddSettingsLabel(content, "API Key（仅保存在本地 NpcSocial.cfg，不写日志/存档）");
+            AddSettingsLabel(content, L.T("API Key（仅保存在本地 NpcSocial.cfg，不写日志/存档）", "API Key (stored locally in NpcSocial.cfg only; never logged)"));
             GameObject rowKey = UiKit.Row(content, 46f, new Color(0f, 0f, 0f, 0f), null);
-            cfgKeyInput = UiKit.Input(rowKey.transform, "sk-...（留空则使用本地测试回复）", !showApiKeyPlain);
+            cfgKeyInput = UiKit.Input(rowKey.transform, L.T("sk-...（留空则使用本地测试回复）", "sk-... (leave empty for offline fallback)"), !showApiKeyPlain);
             cfgKeyInput.text = editApiKey ?? "";
             UiKit.Anchor(cfgKeyInput.gameObject, new Vector2(0f, 0f), new Vector2(0.70f, 1f), Vector2.zero, Vector2.zero);
 
-            Button eyeBtn = UiKit.BorderButton(rowKey.transform, showApiKeyPlain ? "隐藏" : "显示", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button eyeBtn = UiKit.BorderButton(rowKey.transform, showApiKeyPlain ? L.T("隐藏", "Hide") : L.T("显示", "Show"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 showApiKeyPlain = !showApiKeyPlain;
                 RefreshAll();
             });
             UiKit.Anchor(eyeBtn.gameObject, new Vector2(0.715f, 0f), new Vector2(0.84f, 1f), Vector2.zero, Vector2.zero);
 
-            Button pasteKeyBtn = UiKit.BorderButton(rowKey.transform, "粘贴", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button pasteKeyBtn = UiKit.BorderButton(rowKey.transform, L.T("粘贴", "Paste"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 string clip = ReadClipboard();
                 if (string.IsNullOrEmpty(clip))
                 {
-                    ShowToast("剪贴板为空");
+                    ShowToast(L.T("剪贴板为空", "Clipboard is empty"));
                     return;
                 }
                 SyncSettingsDraftFromInputs();
                 editApiKey = clip;
                 RefreshAll();
-                ShowToast("已粘贴 API Key");
+                ShowToast(L.T("已粘贴 API Key", "Pasted API Key"));
             });
             UiKit.Anchor(pasteKeyBtn.gameObject, new Vector2(0.855f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
             // Row 6-7: Model + Paste
-            AddSettingsLabel(content, "模型名称");
+            AddSettingsLabel(content, L.T("模型名称", "Model Name"));
             GameObject rowModel = UiKit.Row(content, 46f, new Color(0f, 0f, 0f, 0f), null);
-            cfgModelInput = UiKit.Input(rowModel.transform, "例如 gpt-4o-mini / gemini-3-flash / qwen2.5");
+            cfgModelInput = UiKit.Input(rowModel.transform, L.T("例如 gpt-4o-mini / gemini-3-flash / qwen2.5", "e.g. gpt-4o-mini / gemini-3-flash / deepseek-chat"));
             cfgModelInput.text = editModel ?? "";
             UiKit.Anchor(cfgModelInput.gameObject, new Vector2(0f, 0f), new Vector2(0.84f, 1f), Vector2.zero, Vector2.zero);
 
-            Button pasteModelBtn = UiKit.BorderButton(rowModel.transform, "粘贴", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button pasteModelBtn = UiKit.BorderButton(rowModel.transform, L.T("粘贴", "Paste"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 string clip = ReadClipboard();
                 if (string.IsNullOrEmpty(clip))
                 {
-                    ShowToast("剪贴板为空");
+                    ShowToast(L.T("剪贴板为空", "Clipboard is empty"));
                     return;
                 }
                 SyncSettingsDraftFromInputs();
                 editModel = clip;
                 RefreshAll();
-                ShowToast("已粘贴模型名");
+                ShowToast(L.T("已粘贴模型名", "Pasted model name"));
             });
             UiKit.Anchor(pasteModelBtn.gameObject, new Vector2(0.855f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
             string ctxPresetLabel;
-            if (editContextMemoryCount == 24 && editContextChatCount == 40) ctxPresetLabel = "标准（24 条记忆 / 40 条聊天）";
-            else if (editContextMemoryCount == 40 && editContextChatCount == 60) ctxPresetLabel = "增强（40 条记忆 / 60 条聊天）";
-            else if (editContextMemoryCount == 60 && editContextChatCount == 100) ctxPresetLabel = "超长（60 条记忆 / 100 条聊天）";
-            else ctxPresetLabel = "自定义（" + editContextMemoryCount + " 条记忆 / " + editContextChatCount + " 条聊天）";
+            if (editContextMemoryCount == 24 && editContextChatCount == 40) ctxPresetLabel = L.T("标准（24 条记忆 / 40 条聊天）", "Standard (24 memories / 40 msgs)");
+            else if (editContextMemoryCount == 40 && editContextChatCount == 60) ctxPresetLabel = L.T("增强（40 条记忆 / 60 条聊天）", "Enhanced (40 memories / 60 msgs)");
+            else if (editContextMemoryCount == 60 && editContextChatCount == 100) ctxPresetLabel = L.T("超长（60 条记忆 / 100 条聊天）", "Long (60 memories / 100 msgs)");
+            else ctxPresetLabel = L.T("自定义（" + editContextMemoryCount + " 条记忆 / " + editContextChatCount + " 条聊天）", "Custom (" + editContextMemoryCount + " memories / " + editContextChatCount + " msgs)");
 
             GameObject rowCtxPreset = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button ctxPresetBtn = UiKit.BorderButton(rowCtxPreset.transform, "上下文与记忆容量：" + ctxPresetLabel + "（点击切换）", 13.5f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button ctxPresetBtn = UiKit.BorderButton(rowCtxPreset.transform, L.T("上下文与记忆容量：" + ctxPresetLabel + "（点击切换）", "Context & Memory: " + ctxPresetLabel + " (click to cycle)"), 13.5f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 SyncSettingsDraftFromInputs();
                 if (editContextMemoryCount == 24 && editContextChatCount == 40)
@@ -409,42 +430,42 @@ namespace NpcSocial
             UiKit.Stretch(ctxPresetBtn.gameObject, 0f, 0f, 0f, 0f);
 
             // Custom System Prompt section (placed high so players find it immediately)
-            AddSectionTitle(content, "系统核心提示词 / 自定义指令 [AI_Prompt]（防审查拒答/调教人设）");
-            AddSettingsLabel(content, "短提示词直接粘贴到下方；长文本请编辑 config\\NpcSocial\\custom_prompt.txt");
+            AddSectionTitle(content, L.T("系统核心提示词 / 自定义指令 [AI_Prompt]（防审查拒答/调教人设）", "System Prompt / Custom Instructions [AI_Prompt] (Tone / Rules)"));
+            AddSettingsLabel(content, L.T("短提示词直接粘贴到下方；长文本请编辑 config\\NpcSocial\\custom_prompt.txt", "Paste short prompts below; for long prompts edit config\\NpcSocial\\custom_prompt.txt"));
             GameObject rowPrompt = UiKit.Row(content, 46f, new Color(0f, 0f, 0f, 0f), null);
-            cfgCustomPromptInput = UiKit.Input(rowPrompt.transform, "留空使用内置提示词；可粘贴自定义系统前缀 / 创作规则...");
+            cfgCustomPromptInput = UiKit.Input(rowPrompt.transform, L.T("留空使用内置提示词；可粘贴自定义系统前缀 / 创作规则...", "Optional custom system prefix / style rules..."));
             cfgCustomPromptInput.text = editCustomPrompt ?? "";
             UiKit.Anchor(cfgCustomPromptInput.gameObject, new Vector2(0f, 0f), new Vector2(0.70f, 1f), Vector2.zero, Vector2.zero);
 
-            Button pastePromptBtn = UiKit.BorderButton(rowPrompt.transform, "粘贴", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button pastePromptBtn = UiKit.BorderButton(rowPrompt.transform, L.T("粘贴", "Paste"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 string clip = ReadClipboard();
                 if (string.IsNullOrEmpty(clip))
                 {
-                    ShowToast("剪贴板为空");
+                    ShowToast(L.T("剪贴板为空", "Clipboard is empty"));
                     return;
                 }
                 SyncSettingsDraftFromInputs();
                 editCustomPrompt = clip;
                 RefreshAll();
-                ShowToast("已粘贴自定义提示词（" + clip.Length + " 字）");
+                ShowToast(L.T("已粘贴自定义提示词（" + clip.Length + " 字）", "Pasted custom prompt (" + clip.Length + " chars)"));
             });
             UiKit.Anchor(pastePromptBtn.gameObject, new Vector2(0.715f, 0f), new Vector2(0.84f, 1f), Vector2.zero, Vector2.zero);
 
-            Button clearPromptBtn = UiKit.BorderButton(rowPrompt.transform, "清空", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button clearPromptBtn = UiKit.BorderButton(rowPrompt.transform, L.T("清空", "Clear"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 editCustomPrompt = "";
                 if (cfgCustomPromptInput != null) cfgCustomPromptInput.text = "";
                 RefreshAll();
-                ShowToast("已清空自定义提示词（点保存生效）");
+                ShowToast(L.T("已清空自定义提示词（点保存生效）", "Cleared custom prompt (click Save)"));
             });
             UiKit.Anchor(clearPromptBtn.gameObject, new Vector2(0.855f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
             GameObject rowPromptMode = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
             string normPMode = (editCustomPromptMode ?? "prepend").Trim().ToLowerInvariant();
             string modeDesc = normPMode == "append"
-                ? "生效方式：后置追加 (append)"
-                : (normPMode == "replace" ? "生效方式：替换角色模板 (replace)" : "生效方式：前置注入 (prepend)");
+                ? L.T("生效方式：后置追加 (append)", "Mode: Append after built-in")
+                : (normPMode == "replace" ? L.T("生效方式：替换角色模板 (replace)", "Mode: Replace built-in template") : L.T("生效方式：前置注入 (prepend)", "Mode: Prepend before built-in"));
             Button promptModeBtn = UiKit.BorderButton(rowPromptMode.transform, modeDesc, 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 SyncSettingsDraftFromInputs();
@@ -456,7 +477,7 @@ namespace NpcSocial
             });
             UiKit.Anchor(promptModeBtn.gameObject, new Vector2(0f, 0.04f), new Vector2(0.64f, 0.96f), Vector2.zero, Vector2.zero);
 
-            Button reloadPromptBtn = UiKit.BorderButton(rowPromptMode.transform, "热重载 custom_prompt.txt", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button reloadPromptBtn = UiKit.BorderButton(rowPromptMode.transform, L.T("热重载 custom_prompt.txt", "Reload custom_prompt.txt"), 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 string res = ChatService.ReloadCustomPromptFile();
                 ShowToast(res);
@@ -464,7 +485,7 @@ namespace NpcSocial
             UiKit.Anchor(reloadPromptBtn.gameObject, new Vector2(0.66f, 0.04f), new Vector2(1f, 0.96f), Vector2.zero, Vector2.zero);
 
             GameObject rowPromptJudge = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button promptJudgeToggle = UiKit.ToggleButton(rowPromptJudge.transform, "同时注入副接口（裁判/识图/后台生成防拒答）", editCustomPromptJudge, delegate
+            Button promptJudgeToggle = UiKit.ToggleButton(rowPromptJudge.transform, L.T("同时注入副接口（裁判/识图/后台生成防拒答）", "Also inject into Secondary API (Judge / Vision / Feed)"), editCustomPromptJudge, delegate
             {
                 editCustomPromptJudge = !editCustomPromptJudge;
                 RefreshAll();
@@ -472,10 +493,10 @@ namespace NpcSocial
             UiKit.Stretch(promptJudgeToggle.gameObject, 0f, 0f, 0f, 0f);
 
             // Judge / Memory / Vision section
-            AddSectionTitle(content, "副接口：裁判 / 记忆 / 识图模型 [AI_Judge]（留空自动复用主接口）");
+            AddSectionTitle(content, L.T("副接口：裁判 / 记忆 / 识图模型 [AI_Judge]（留空自动复用主接口）", "Secondary API: Judge / Memory / Vision [AI_Judge] (empty = reuse Primary)"));
 
             GameObject rowJudgeToggle = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button judgeToggle = UiKit.ToggleButton(rowJudgeToggle.transform, "启用独立后台判定与记忆分析（不拖慢聊天气泡）", editJudgeEnabled, delegate
+            Button judgeToggle = UiKit.ToggleButton(rowJudgeToggle.transform, L.T("启用独立后台判定与记忆分析（不拖慢聊天气泡）", "Enable background Judge & Memory extraction (non-blocking)"), editJudgeEnabled, delegate
             {
                 editJudgeEnabled = !editJudgeEnabled;
                 RefreshAll();
@@ -483,86 +504,86 @@ namespace NpcSocial
             UiKit.Stretch(judgeToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowVisionToggle = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button visionToggle = UiKit.ToggleButton(rowVisionToggle.transform, "拍照时启用多模态识图（让 NPC 看懂 3D 截图）", editJudgeVision, delegate
+            Button visionToggle = UiKit.ToggleButton(rowVisionToggle.transform, L.T("拍照时启用多模态识图（让 NPC 看懂 3D 截图）", "Enable multimodal Vision on snapshots (NPCs see 3D photos)"), editJudgeVision, delegate
             {
                 editJudgeVision = !editJudgeVision;
                 RefreshAll();
             });
             UiKit.Stretch(visionToggle.gameObject, 0f, 0f, 0f, 0f);
 
-            AddSettingsLabel(content, "裁判接口地址（留空则复用主接口地址）");
+            AddSettingsLabel(content, L.T("裁判接口地址（留空则复用主接口地址）", "Judge API URL (empty = reuse Primary)"));
             GameObject rowJUrl = UiKit.Row(content, 46f, new Color(0f, 0f, 0f, 0f), null);
-            cfgJudgeUrlInput = UiKit.Input(rowJUrl.transform, "留空自动复用 [AI] ApiUrl");
+            cfgJudgeUrlInput = UiKit.Input(rowJUrl.transform, L.T("留空自动复用 [AI] ApiUrl", "Leave empty to reuse [AI] ApiUrl"));
             cfgJudgeUrlInput.text = editJudgeUrl ?? "";
             UiKit.Anchor(cfgJudgeUrlInput.gameObject, new Vector2(0f, 0f), new Vector2(0.84f, 1f), Vector2.zero, Vector2.zero);
 
-            Button pasteJUrlBtn = UiKit.BorderButton(rowJUrl.transform, "粘贴", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button pasteJUrlBtn = UiKit.BorderButton(rowJUrl.transform, L.T("粘贴", "Paste"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 string clip = ReadClipboard();
                 if (string.IsNullOrEmpty(clip))
                 {
-                    ShowToast("剪贴板为空");
+                    ShowToast(L.T("剪贴板为空", "Clipboard is empty"));
                     return;
                 }
                 SyncSettingsDraftFromInputs();
                 editJudgeUrl = clip;
                 RefreshAll();
-                ShowToast("已粘贴裁判接口地址");
+                ShowToast(L.T("已粘贴裁判接口地址", "Pasted Judge URL"));
             });
             UiKit.Anchor(pasteJUrlBtn.gameObject, new Vector2(0.855f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
-            AddSettingsLabel(content, "裁判 API Key（留空则复用主接口 Key）");
+            AddSettingsLabel(content, L.T("裁判 API Key（留空则复用主接口 Key）", "Judge API Key (empty = reuse Primary)"));
             GameObject rowJKey = UiKit.Row(content, 46f, new Color(0f, 0f, 0f, 0f), null);
-            cfgJudgeKeyInput = UiKit.Input(rowJKey.transform, "留空自动复用 [AI] ApiKey", !showJudgeKeyPlain);
+            cfgJudgeKeyInput = UiKit.Input(rowJKey.transform, L.T("留空自动复用 [AI] ApiKey", "Leave empty to reuse [AI] ApiKey"), !showJudgeKeyPlain);
             cfgJudgeKeyInput.text = editJudgeKey ?? "";
             UiKit.Anchor(cfgJudgeKeyInput.gameObject, new Vector2(0f, 0f), new Vector2(0.70f, 1f), Vector2.zero, Vector2.zero);
 
-            Button jEyeBtn = UiKit.BorderButton(rowJKey.transform, showJudgeKeyPlain ? "隐藏" : "显示", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button jEyeBtn = UiKit.BorderButton(rowJKey.transform, showJudgeKeyPlain ? L.T("隐藏", "Hide") : L.T("显示", "Show"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 showJudgeKeyPlain = !showJudgeKeyPlain;
                 RefreshAll();
             });
             UiKit.Anchor(jEyeBtn.gameObject, new Vector2(0.715f, 0f), new Vector2(0.84f, 1f), Vector2.zero, Vector2.zero);
 
-            Button pasteJKeyBtn = UiKit.BorderButton(rowJKey.transform, "粘贴", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button pasteJKeyBtn = UiKit.BorderButton(rowJKey.transform, L.T("粘贴", "Paste"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 string clip = ReadClipboard();
                 if (string.IsNullOrEmpty(clip))
                 {
-                    ShowToast("剪贴板为空");
+                    ShowToast(L.T("剪贴板为空", "Clipboard is empty"));
                     return;
                 }
                 SyncSettingsDraftFromInputs();
                 editJudgeKey = clip;
                 RefreshAll();
-                ShowToast("已粘贴裁判 Key");
+                ShowToast(L.T("已粘贴裁判 Key", "Pasted Judge Key"));
             });
             UiKit.Anchor(pasteJKeyBtn.gameObject, new Vector2(0.855f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
-            AddSettingsLabel(content, "裁判 / 识图模型名称（推荐 gemini-3.1-flash-lite；留空复用主模型）");
+            AddSettingsLabel(content, L.T("裁判 / 识图模型名称（推荐 gemini-3.1-flash-lite；留空复用主模型）", "Judge / Vision Model (empty = reuse Primary)"));
             GameObject rowJModel = UiKit.Row(content, 46f, new Color(0f, 0f, 0f, 0f), null);
-            cfgJudgeModelInput = UiKit.Input(rowJModel.transform, "例如 gemini-3.1-flash-lite / gemini-3.5-flash-lite");
+            cfgJudgeModelInput = UiKit.Input(rowJModel.transform, L.T("例如 gemini-3.1-flash-lite / gemini-3.5-flash-lite", "e.g. gemini-3.1-flash-lite / gpt-4o-mini"));
             cfgJudgeModelInput.text = editJudgeModel ?? "";
             UiKit.Anchor(cfgJudgeModelInput.gameObject, new Vector2(0f, 0f), new Vector2(0.84f, 1f), Vector2.zero, Vector2.zero);
 
-            Button pasteJModelBtn = UiKit.BorderButton(rowJModel.transform, "粘贴", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button pasteJModelBtn = UiKit.BorderButton(rowJModel.transform, L.T("粘贴", "Paste"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 string clip = ReadClipboard();
                 if (string.IsNullOrEmpty(clip))
                 {
-                    ShowToast("剪贴板为空");
+                    ShowToast(L.T("剪贴板为空", "Clipboard is empty"));
                     return;
                 }
                 SyncSettingsDraftFromInputs();
                 editJudgeModel = clip;
                 RefreshAll();
-                ShowToast("已粘贴裁判模型名");
+                ShowToast(L.T("已粘贴裁判模型名", "Pasted Judge model"));
             });
             UiKit.Anchor(pasteJModelBtn.gameObject, new Vector2(0.855f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
             // Row 8: Debug relation, HUD & ambient toggles
             GameObject rowRelDbg = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button relDbgToggle = UiKit.ToggleButton(rowRelDbg.transform, "显示关系数值与调试进度条", editShowRelDebug, delegate
+            Button relDbgToggle = UiKit.ToggleButton(rowRelDbg.transform, L.T("显示关系数值与调试进度条", "Show Relationship Bars & Stats"), editShowRelDebug, delegate
             {
                 editShowRelDebug = !editShowRelDebug;
                 RefreshAll();
@@ -570,7 +591,7 @@ namespace NpcSocial
             UiKit.Stretch(relDbgToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowNpcHud = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button npcHudToggle = UiKit.ToggleButton(rowNpcHud.transform, "3D 场景中显示简洁 NPC 指引标与角标（近身自动隐藏）", editShowNpcHud, delegate
+            Button npcHudToggle = UiKit.ToggleButton(rowNpcHud.transform, L.T("3D 场景中显示简洁 NPC 指引标与角标（近身自动隐藏）", "Show 3D NPC Beacons & HUD (auto-hides up close)"), editShowNpcHud, delegate
             {
                 editShowNpcHud = !editShowNpcHud;
                 RefreshAll();
@@ -578,17 +599,17 @@ namespace NpcSocial
             UiKit.Stretch(npcHudToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowFlash = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button flashToggle = UiKit.ToggleButton(rowFlash.transform, "拍照确认时显示快门白色闪光特效", editEnableShutterFlash, delegate
+            Button flashToggle = UiKit.ToggleButton(rowFlash.transform, L.T("拍照确认时显示快门白色闪光特效", "Show shutter flash effect on capture"), editEnableShutterFlash, delegate
             {
                 editEnableShutterFlash = !editEnableShutterFlash;
                 RefreshAll();
             });
             UiKit.Stretch(flashToggle.gameObject, 0f, 0f, 0f, 0f);
 
-            AddSectionTitle(content, "游戏内互动与偶遇开关");
+            AddSectionTitle(content, L.T("游戏内互动与偶遇开关", "Gameplay & Background Toggles"));
 
             GameObject rowPauseBg = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button pauseBgToggle = UiKit.ToggleButton(rowPauseBg.transform, "免打扰 / 暂停后台活动（暂停主动私信、偶遇、自动刷帖与路人偷拍，零后台 AI 消耗）", editPauseBackground, delegate
+            Button pauseBgToggle = UiKit.ToggleButton(rowPauseBg.transform, L.T("免打扰 / 暂停后台活动（暂停主动私信、偶遇、自动刷帖与路人偷拍，零后台 AI 消耗）", "Do Not Disturb / Pause Background (pauses DMs, encounters, feed & street candids; 0 AI calls)"), editPauseBackground, delegate
             {
                 editPauseBackground = !editPauseBackground;
                 RefreshAll();
@@ -596,7 +617,7 @@ namespace NpcSocial
             UiKit.Stretch(pauseBgToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowEnc = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button encToggle = UiKit.ToggleButton(rowEnc.transform, "进入常去地点时概率偶遇 NPC（安全状态自动判断）", editAutoEncounters, delegate
+            Button encToggle = UiKit.ToggleButton(rowEnc.transform, L.T("进入常去地点时概率偶遇 NPC（安全状态自动判断）", "Random NPC Encounters at hangout spots (safe areas only)"), editAutoEncounters, delegate
             {
                 editAutoEncounters = !editAutoEncounters;
                 RefreshAll();
@@ -604,7 +625,7 @@ namespace NpcSocial
             UiKit.Stretch(encToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowProDm = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button proDmToggle = UiKit.ToggleButton(rowProDm.transform, "允许 NPC 在换地点或夜晚主动发私信联系", editProactiveDms, delegate
+            Button proDmToggle = UiKit.ToggleButton(rowProDm.transform, L.T("允许 NPC 在换地点或夜晚主动发私信联系", "Allow NPCs to send proactive DMs on location/night changes"), editProactiveDms, delegate
             {
                 editProactiveDms = !editProactiveDms;
                 RefreshAll();
@@ -612,7 +633,7 @@ namespace NpcSocial
             UiKit.Stretch(proDmToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowAmbFeed = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button ambFeedToggle = UiKit.ToggleButton(rowAmbFeed.transform, "自动由 AI 定时刷新 Skyline 背景板社区动态", editAutoAmbientFeed, delegate
+            Button ambFeedToggle = UiKit.ToggleButton(rowAmbFeed.transform, L.T("自动由 AI 定时刷新 Skyline 背景板社区动态", "Auto-generate Skyline ambient community posts"), editAutoAmbientFeed, delegate
             {
                 editAutoAmbientFeed = !editAutoAmbientFeed;
                 RefreshAll();
@@ -620,7 +641,7 @@ namespace NpcSocial
             UiKit.Stretch(ambFeedToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowIntimate = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button intimateToggle = UiKit.ToggleButton(rowIntimate.transform, "启用「亲密」阶段 3D 高阶互动（需好感≥80/信任≥60/欲望≥70）", editEnableIntimateMode, delegate
+            Button intimateToggle = UiKit.ToggleButton(rowIntimate.transform, L.T("启用「亲密」阶段 3D 高阶互动（需好感≥80/信任≥60/欲望≥70）", "Enable Intimate-stage 3D interactions (Affection≥80 / Trust≥60 / Desire≥70)"), editEnableIntimateMode, delegate
             {
                 editEnableIntimateMode = !editEnableIntimateMode;
                 RefreshAll();
@@ -628,7 +649,7 @@ namespace NpcSocial
             UiKit.Stretch(intimateToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowWitness = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button witnessToggle = UiKit.ToggleButton(rowWitness.transform, "暴露被发现时，允许路人静默偷拍并发布到 Skyline", editEnableWitnessPosts, delegate
+            Button witnessToggle = UiKit.ToggleButton(rowWitness.transform, L.T("暴露被发现时，允许路人静默偷拍并发布到 Skyline", "Allow passersby to snap candid photos & post to Skyline if spotted"), editEnableWitnessPosts, delegate
             {
                 editEnableWitnessPosts = !editEnableWitnessPosts;
                 RefreshAll();
@@ -636,7 +657,7 @@ namespace NpcSocial
             UiKit.Stretch(witnessToggle.gameObject, 0f, 0f, 0f, 0f);
 
             GameObject rowWitnessMosaic = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button witnessMosaicToggle = UiKit.ToggleButton(rowWitnessMosaic.transform, "路人偷拍发帖时自动给主角面部打马赛克（视为未露脸）", editWitnessAutoMosaic, delegate
+            Button witnessMosaicToggle = UiKit.ToggleButton(rowWitnessMosaic.transform, L.T("路人偷拍发帖时自动给主角面部打马赛克（视为未露脸）", "Auto-blur player face in street candid posts (counts as masked)"), editWitnessAutoMosaic, delegate
             {
                 editWitnessAutoMosaic = !editWitnessAutoMosaic;
                 RefreshAll();
@@ -645,8 +666,8 @@ namespace NpcSocial
 
             bool veDetected = VisualExposureBridge.IsPluginDetected();
             string veLabel = veDetected
-                ? "联动工坊视觉判定（已检测到 SfmFix.VisualExposure）"
-                : "联动工坊视觉判定（未检测到插件，自动走内置判定）";
+                ? L.T("联动工坊视觉判定（已检测到 SfmFix.VisualExposure）", "Workshop VisualExposure Sync (SfmFix.VisualExposure detected)")
+                : L.T("联动工坊视觉判定（未检测到插件，自动走内置判定）", "Workshop VisualExposure Sync (not detected, using built-in check)");
             GameObject rowVeBridge = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
             Button veBridgeToggle = UiKit.ToggleButton(rowVeBridge.transform, veLabel, editUseVisualExposure, delegate
             {
@@ -657,13 +678,13 @@ namespace NpcSocial
 
             // Row 9: Save & Test buttons
             GameObject rowActions = UiKit.Row(content, 48f, new Color(0f, 0f, 0f, 0f), null);
-            Button saveBtn = UiKit.Button(rowActions.transform, "保存全部设置", 15f, UiKit.Primary, Color.white, SaveSettingsFromUi);
+            Button saveBtn = UiKit.Button(rowActions.transform, L.T("保存全部设置", "Save Settings"), 15f, UiKit.Primary, Color.white, SaveSettingsFromUi);
             UiKit.Anchor(saveBtn.gameObject, new Vector2(0f, 0f), new Vector2(0.36f, 1f), Vector2.zero, Vector2.zero);
 
-            Button testBtn = UiKit.BorderButton(rowActions.transform, "检测写手", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button testBtn = UiKit.BorderButton(rowActions.transform, L.T("检测写手", "Test Writer"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 SaveSettingsFromUi();
-                ShowToast("正在测试写手接口...");
+                ShowToast(L.T("正在测试写手接口...", "Testing Writer API..."));
                 ChatService.TestAiConnection(delegate(bool ok, string msg)
                 {
                     ShowToast(msg);
@@ -671,10 +692,10 @@ namespace NpcSocial
             });
             UiKit.Anchor(testBtn.gameObject, new Vector2(0.38f, 0f), new Vector2(0.68f, 1f), Vector2.zero, Vector2.zero);
 
-            Button testJudgeBtn = UiKit.BorderButton(rowActions.transform, "检测裁判", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button testJudgeBtn = UiKit.BorderButton(rowActions.transform, L.T("检测裁判", "Test Judge"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 SaveSettingsFromUi();
-                ShowToast("正在测试裁判接口...");
+                ShowToast(L.T("正在测试裁判接口...", "Testing Judge API..."));
                 ChatService.TestJudgeConnection(delegate(bool ok, string msg)
                 {
                     ShowToast(msg);
@@ -683,29 +704,29 @@ namespace NpcSocial
             UiKit.Anchor(testJudgeBtn.gameObject, new Vector2(0.70f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
 
             // Data, Hotkeys & Granular Save Management
-            AddSectionTitle(content, "快捷键设置（保存后生效，如 J / P / K / F8）");
+            AddSectionTitle(content, L.T("快捷键设置（保存后生效，如 J / P / K / F8）", "Hotkeys (Save to apply, e.g. J / P / K / F8)"));
             GameObject rowKeys = UiKit.Row(content, 46f, new Color(0f, 0f, 0f, 0f), null);
-            TextMeshProUGUI kLbl1 = UiKit.Text(rowKeys.transform, "手机开关:", 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI kLbl1 = UiKit.Text(rowKeys.transform, L.T("手机开关:", "Phone Key:"), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(kLbl1.gameObject, new Vector2(0f, 0f), new Vector2(0.18f, 1f), Vector2.zero, Vector2.zero);
             cfgToggleKeyInput = UiKit.Input(rowKeys.transform, "J");
             cfgToggleKeyInput.text = editToggleKey ?? "J";
             UiKit.Anchor(cfgToggleKeyInput.gameObject, new Vector2(0.19f, 0.05f), new Vector2(0.46f, 0.95f), Vector2.zero, Vector2.zero);
 
-            TextMeshProUGUI kLbl2 = UiKit.Text(rowKeys.transform, "自由拍照:", 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI kLbl2 = UiKit.Text(rowKeys.transform, L.T("自由拍照:", "Camera Key:"), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(kLbl2.gameObject, new Vector2(0.52f, 0f), new Vector2(0.70f, 1f), Vector2.zero, Vector2.zero);
             cfgCamKeyInput = UiKit.Input(rowKeys.transform, "P");
             cfgCamKeyInput.text = editCameraKey ?? "P";
             UiKit.Anchor(cfgCamKeyInput.gameObject, new Vector2(0.71f, 0.05f), new Vector2(1f, 0.95f), Vector2.zero, Vector2.zero);
 
             GameObject rowBlockKeys = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
-            Button blockKeysToggle = UiKit.ToggleButton(rowBlockKeys.transform, "打开手机时屏蔽游戏菜单与已适配插件热键（不影响打字）", editBlockGameShortcuts, delegate
+            Button blockKeysToggle = UiKit.ToggleButton(rowBlockKeys.transform, L.T("打开手机时屏蔽游戏菜单与已适配插件热键（不影响打字）", "Block game menus & mod hotkeys while Phone UI is open"), editBlockGameShortcuts, delegate
             {
                 editBlockGameShortcuts = !editBlockGameShortcuts;
                 RefreshAll();
             });
             UiKit.Stretch(blockKeysToggle.gameObject, 0f, 0f, 0f, 0f);
 
-            AddSectionTitle(content, "分项清理数据（只清对应项目，不重置整体存档）");
+            AddSectionTitle(content, L.T("分项清理数据（只清对应项目，不重置整体存档）", "Selective Data Cleanup (keeps main save intact)"));
             List<NpcContact> npcsForClear = SocialStore.SnapshotContacts();
             for (int start = 0; start < npcsForClear.Count; start += 3)
             {
@@ -719,7 +740,7 @@ namespace NpcSocial
                     bool armed = confirmClearKey == ck;
                     string cid = nc.Id;
                     string cname = nc.Name;
-                    Button cBtn = UiKit.BorderButton(rowClearChat.transform, armed ? ("确认清" + cname + "?") : ("清" + cname + "聊天"), 13f, armed ? UiKit.Danger : UiKit.Card2, armed ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
+                    Button cBtn = UiKit.BorderButton(rowClearChat.transform, armed ? L.T("确认清" + cname + "?", "Clear " + cname + "?") : L.T("清" + cname + "聊天", "Clear " + cname), 13f, armed ? UiKit.Danger : UiKit.Card2, armed ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
                     {
                         if (confirmClearKey != ck)
                         {
@@ -729,7 +750,7 @@ namespace NpcSocial
                         }
                         confirmClearKey = "";
                         SocialStore.ClearContactChat(cid);
-                        ShowToast("已清空 " + cname + " 的聊天记录");
+                        ShowToast(L.T("已清空 " + cname + " 的聊天记录", "Cleared chat history with " + cname));
                         RefreshAll();
                     });
                     UiKit.Anchor(cBtn.gameObject, new Vector2(i * cw + 0.005f, 0.04f), new Vector2((i + 1) * cw - 0.005f, 0.96f), Vector2.zero, Vector2.zero);
@@ -738,24 +759,24 @@ namespace NpcSocial
 
             GameObject rowClearFeed = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
             bool armPosts = confirmClearKey == "posts";
-            Button clrPostsBtn = UiKit.BorderButton(rowClearFeed.transform, armPosts ? "确认清空全部动态?" : "仅清空全部动态", 13f, armPosts ? UiKit.Danger : UiKit.Card2, armPosts ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
+            Button clrPostsBtn = UiKit.BorderButton(rowClearFeed.transform, armPosts ? L.T("确认清空全部动态?", "Clear all posts?") : L.T("仅清空全部动态", "Clear All Posts"), 13f, armPosts ? UiKit.Danger : UiKit.Card2, armPosts ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
             {
                 if (confirmClearKey != "posts") { confirmClearKey = "posts"; RefreshAll(); return; }
                 confirmClearKey = "";
                 SocialStore.ClearAllPosts();
-                ShowToast("已清空动态列表");
+                ShowToast(L.T("已清空动态列表", "All posts cleared"));
                 RefreshAll();
             });
             UiKit.Anchor(clrPostsBtn.gameObject, new Vector2(0f, 0.04f), new Vector2(0.485f, 0.96f), Vector2.zero, Vector2.zero);
 
             bool armRooms = confirmClearKey == "rooms";
-            Button clrRoomsBtn = UiKit.BorderButton(rowClearFeed.transform, armRooms ? "确认重设默认群聊?" : "重设默认群聊", 13f, armRooms ? UiKit.Danger : UiKit.Card2, armRooms ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
+            Button clrRoomsBtn = UiKit.BorderButton(rowClearFeed.transform, armRooms ? L.T("确认重设默认群聊?", "Reset group chats?") : L.T("重设默认群聊", "Reset Group Chats"), 13f, armRooms ? UiKit.Danger : UiKit.Card2, armRooms ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
             {
                 if (confirmClearKey != "rooms") { confirmClearKey = "rooms"; RefreshAll(); return; }
                 confirmClearKey = "";
                 SocialStore.ClearAllRooms();
                 activeRoomId = null;
-                ShowToast("已重设为默认群聊");
+                ShowToast(L.T("已重设为默认群聊", "Reset to default group chats"));
                 RefreshAll();
             });
             UiKit.Anchor(clrRoomsBtn.gameObject, new Vector2(0.515f, 0.04f), new Vector2(1f, 0.96f), Vector2.zero, Vector2.zero);
@@ -763,28 +784,28 @@ namespace NpcSocial
             GameObject rowClearDyn = UiKit.Row(content, 44f, new Color(0f, 0f, 0f, 0f), null);
             int dynCount = SocialStore.CountDynamicContacts();
             bool armDyn = confirmClearKey == "dynamic";
-            Button clrDynBtn = UiKit.BorderButton(rowClearDyn.transform, armDyn ? "确认清空全部已转正联系人?" : ("清空已转正的新联系人（当前 " + dynCount + " 人）"), 13f, armDyn ? UiKit.Danger : UiKit.Card2, armDyn ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
+            Button clrDynBtn = UiKit.BorderButton(rowClearDyn.transform, armDyn ? L.T("确认清空全部已转正联系人?", "Remove all promoted contacts?") : L.T("清空已转正的新联系人（当前 " + dynCount + " 人）", "Clear Promoted Contacts (" + dynCount + ")"), 13f, armDyn ? UiKit.Danger : UiKit.Card2, armDyn ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
             {
                 if (confirmClearKey != "dynamic") { confirmClearKey = "dynamic"; RefreshAll(); return; }
                 confirmClearKey = "";
                 int removedDyn = SocialStore.ClearDynamicContacts();
                 if (chatContactId != null && SocialStore.ContactById(chatContactId) == null) chatContactId = null;
-                ShowToast("已移除 " + removedDyn + " 位动态转正联系人（保留 3 位核心 NPC）");
+                ShowToast(L.T("已移除 " + removedDyn + " 位动态转正联系人（保留 3 位核心 NPC）", "Removed " + removedDyn + " dynamic contacts (kept 3 core NPCs)"));
                 RefreshAll();
             });
             UiKit.Stretch(clrDynBtn.gameObject, 0f, 2f, 0f, 2f);
 
-            AddSectionTitle(content, "存档路径与完整重置");
+            AddSectionTitle(content, L.T("存档路径与完整重置", "Save Path & Full Reset"));
             string hotkey = Plugin.ToggleKey != null ? Plugin.ToggleKey.Value.ToUpper() : "J";
             string camKey = Plugin.CameraKey != null ? Plugin.CameraKey.Value.ToUpper() : "P";
             GameObject dataCard = UiKit.CardRow(content, 82f, UiKit.Card, UiKit.Line, null);
-            TextMeshProUGUI pathTxt = UiKit.Text(dataCard.transform, "手机开关：" + UiKit.Escape(hotkey) + " · 自由拍照：" + UiKit.Escape(camKey) + "（轻按流动 / 长按时停）\n存档路径：" + UiKit.Escape(SocialStore.SaveFilePath), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI pathTxt = UiKit.Text(dataCard.transform, L.T("手机开关：", "Phone Key: ") + UiKit.Escape(hotkey) + L.T(" · 自由拍照：", " · Camera: ") + UiKit.Escape(camKey) + L.T("（轻按流动 / 长按时停）\n存档路径：", " (tap = live / hold = freeze)\nSave Path: ") + UiKit.Escape(SocialStore.SaveFilePath), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
             UiKit.Stretch(pathTxt.gameObject, 14f, 6f, 14f, 6f);
 
             GameObject resetRow = UiKit.Row(content, 48f, new Color(0f, 0f, 0f, 0f), null);
             Button resetBtn = UiKit.Button(
                 resetRow.transform,
-                confirmReset ? "确认重置？再点一次" : "重置全部测试存档",
+                confirmReset ? L.T("确认重置？再点一次", "Confirm Reset?") : L.T("重置全部测试存档", "Reset All Save Data"),
                 15f,
                 confirmReset ? UiKit.Danger : UiKit.Card2,
                 Color.white,
@@ -804,7 +825,7 @@ namespace NpcSocial
                     detailPostId = null;
                     noticeText = "";
                     RefreshAll();
-                    ShowToast("已重置为默认 3 名 NPC 存档");
+                    ShowToast(L.T("已重置为默认 3 名 NPC 存档", "Reset to default 3-NPC save"));
                 });
             UiKit.Anchor(resetBtn.gameObject, new Vector2(0f, 0f), new Vector2(0.45f, 1f), Vector2.zero, Vector2.zero);
         }
@@ -881,12 +902,12 @@ namespace NpcSocial
             {
                 if (Plugin.PluginConfig != null) Plugin.PluginConfig.Save();
                 ChatService.ReloadCustomPromptFile();
-                ShowToast("设置已保存到 NpcSocial.cfg");
+                ShowToast(L.T("设置已保存到 NpcSocial.cfg", "Settings saved to NpcSocial.cfg"));
             }
             catch (Exception e)
             {
                 Plugin.Log.LogWarning("NpcSocial: config save failed: " + e.Message);
-                ShowToast("保存失败");
+                ShowToast(L.T("保存失败", "Failed to save settings"));
             }
             RefreshAll();
         }

@@ -31,29 +31,29 @@ namespace NpcSocial
             top.GetComponent<Image>().raycastTarget = false;
             UiKit.Anchor(top, new Vector2(0f, 0.865f), new Vector2(1f, 0.995f), Vector2.zero, Vector2.zero);
 
-            TextMeshProUGUI title = UiKit.Text(top.transform, "对话", 20f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI title = UiKit.Text(top.transform, L.T("对话", "Chats"), 20f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(title.gameObject, new Vector2(0.01f, 0.54f), new Vector2(0.60f, 0.98f), Vector2.zero, Vector2.zero);
 
-            Button createRoomBtn = UiKit.BorderButton(top.transform, creatingRoom ? "收起建群" : "+ 建群", 13f, UiKit.Card2, creatingRoom ? UiKit.Pink : UiKit.Line, UiKit.Ink, delegate
+            Button createRoomBtn = UiKit.BorderButton(top.transform, creatingRoom ? L.T("收起建群", "Cancel") : L.T("+ 建群", "+ Group"), 13f, UiKit.Card2, creatingRoom ? UiKit.Pink : UiKit.Line, UiKit.Ink, delegate
             {
                 creatingRoom = !creatingRoom;
                 RefreshAll();
             });
             UiKit.Anchor(createRoomBtn.gameObject, new Vector2(0.67f, 0.56f), new Vector2(0.825f, 0.96f), Vector2.zero, Vector2.zero);
 
-            Button reloadBtn = UiKit.BorderButton(top.transform, "刷新", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button reloadBtn = UiKit.BorderButton(top.transform, L.T("刷新", "Refresh"), 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 if (msgSearchInput != null) msgSearch = msgSearchInput.text ?? "";
                 RefreshAll();
-                ShowToast("已刷新");
+                ShowToast(L.T("已刷新", "Refreshed"));
             });
             UiKit.Anchor(reloadBtn.gameObject, new Vector2(0.84f, 0.56f), new Vector2(0.99f, 0.96f), Vector2.zero, Vector2.zero);
 
-            msgSearchInput = UiKit.Input(top.transform, "搜索群聊或联系人...");
+            msgSearchInput = UiKit.Input(top.transform, L.T("搜索群聊或联系人...", "Search groups or contacts..."));
             msgSearchInput.text = msgSearch ?? "";
             UiKit.Anchor(msgSearchInput.gameObject, new Vector2(0f, 0.04f), new Vector2(0.82f, 0.48f), Vector2.zero, Vector2.zero);
 
-            Button searchBtn = UiKit.BorderButton(top.transform, "筛选", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button searchBtn = UiKit.BorderButton(top.transform, L.T("筛选", "Filter"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 msgSearch = msgSearchInput != null ? (msgSearchInput.text ?? "").Trim() : "";
                 RefreshAll();
@@ -67,16 +67,16 @@ namespace NpcSocial
                 GameObject createBar = UiKit.CardPanel(mainBody.transform, "CreateRoomBar", UiKit.Card2, UiKit.Purple, 1.5f);
                 UiKit.Anchor(createBar, new Vector2(0f, 0.782f), new Vector2(1f, 0.855f), Vector2.zero, Vector2.zero);
 
-                newRoomNameInput = UiKit.Input(createBar.transform, "输入新群聊名称（如：周末散步小分队）...");
+                newRoomNameInput = UiKit.Input(createBar.transform, L.T("输入新群聊名称（如：周末散步小分队）...", "New group name (e.g., Weekend Walkers)..."));
                 newRoomNameInput.text = draftNewRoomName ?? "";
                 UiKit.Anchor(newRoomNameInput.gameObject, new Vector2(0.02f, 0.14f), new Vector2(0.76f, 0.86f), Vector2.zero, Vector2.zero);
 
-                Button doCreateBtn = UiKit.Button(createBar.transform, "创建并进入", 14f, UiKit.Primary, Color.white, delegate
+                Button doCreateBtn = UiKit.Button(createBar.transform, L.T("创建并进入", "Create"), 14f, UiKit.Primary, Color.white, delegate
                 {
                     string rName = newRoomNameInput != null ? (newRoomNameInput.text ?? "").Trim() : "";
                     if (rName.Length == 0)
                     {
-                        ShowToast("请先输入群聊名称");
+                        ShowToast(L.T("请先输入群聊名称", "Please enter a group name"));
                         return;
                     }
                     SocialRoom created = SocialStore.CreateRoom(rName, activeChannel, "");
@@ -85,7 +85,7 @@ namespace NpcSocial
                     if (created != null)
                     {
                         OpenRoomById(created.Id);
-                        ShowToast("已创建群聊「" + rName + "」");
+                        ShowToast(L.T("已创建群聊「" + rName + "」", "Created group \"" + rName + "\""));
                     }
                 });
                 UiKit.Anchor(doCreateBtn.gameObject, new Vector2(0.78f, 0.14f), new Vector2(0.98f, 0.86f), Vector2.zero, Vector2.zero);
@@ -98,7 +98,7 @@ namespace NpcSocial
             string q = (msgSearch ?? "").Trim().ToLowerInvariant();
 
             // Group Chats (.rooms)
-            AddSectionTitle(listContent, "群聊");
+            AddSectionTitle(listContent, L.T("群聊", "Group Chats"));
             List<SocialRoom> rooms = SocialStore.SnapshotRooms(activeChannel);
             int roomHits = 0;
             for (int i = 0; i < rooms.Count; i++)
@@ -115,7 +115,7 @@ namespace NpcSocial
             }
             if (roomHits == 0)
             {
-                AddInfoRow(listContent, "没有匹配的群聊。", 44f);
+                AddInfoRow(listContent, L.T("没有匹配的群聊。", "No matching group chats."), 44f);
             }
 
             // Contacts
@@ -135,10 +135,10 @@ namespace NpcSocial
                 else secondary.Add(c);
             }
 
-            AddSectionTitle(listContent, activeChannel == "online" ? "Skyline 私信联系人" : "现实熟人");
+            AddSectionTitle(listContent, activeChannel == "online" ? L.T("Skyline 私信联系人", "Skyline Contacts") : L.T("现实熟人", "Real-Life Contacts"));
             if (primary.Count == 0)
             {
-                AddInfoRow(listContent, "没有匹配的联系人。", 44f);
+                AddInfoRow(listContent, L.T("没有匹配的联系人。", "No matching contacts."), 44f);
             }
             else
             {
@@ -147,14 +147,14 @@ namespace NpcSocial
 
             if (secondary.Count > 0)
             {
-                AddSectionTitle(listContent, activeChannel == "online" ? "现实熟人（点击切至 Message）" : "Skyline 网友（点击切至 Skyline）");
+                AddSectionTitle(listContent, activeChannel == "online" ? L.T("现实熟人（点击切至 Message）", "Real-Life Contacts (switches to Message)") : L.T("Skyline 网友（点击切至 Skyline）", "Skyline Friends (switches to Skyline)"));
                 for (int i = 0; i < secondary.Count; i++) BuildDmCard(listContent, secondary[i]);
             }
         }
 
         private void BuildRoomCard(Transform parent, SocialRoom r)
         {
-            string lastMsg = "还没有消息";
+            string lastMsg = L.T("还没有消息", "No messages yet");
             string lastTime = "";
             lock (SocialStore.Sync)
             {
@@ -190,14 +190,14 @@ namespace NpcSocial
         private void BuildDmCard(Transform parent, NpcContact c)
         {
             string status = NpcPresenceManager.StatusTextFor(c.Id);
-            string lastText = "暂无消息，点此开始聊天";
+            string lastText = L.T("暂无消息，点此开始聊天", "No messages yet — tap to start chatting");
             string lastTime = "";
             lock (SocialStore.Sync)
             {
                 if (c.Chat != null && c.Chat.Count > 0)
                 {
                     SocialChatMessage last = c.Chat[c.Chat.Count - 1];
-                    lastText = (last.FromMe ? "我: " : "") + last.Text;
+                    lastText = (last.FromMe ? L.T("我: ", "Me: ") : "") + last.Text;
                     lastTime = TimeFmt.Hhmm(last.Unix);
                 }
             }
@@ -233,7 +233,7 @@ namespace NpcSocial
                 GameObject bar = UiKit.ProgressBar(card.transform, c.Affection / 100f);
                 UiKit.Anchor(bar, new Vector2(0.105f, 0.16f), new Vector2(0.42f, 0.24f), Vector2.zero, Vector2.zero);
 
-                TextMeshProUGUI relTxt = UiKit.Text(card.transform, c.StageLabel() + " · 好感 " + Math.Round(c.Affection) + " · 见面 " + c.Visits + " 次", 12f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+                TextMeshProUGUI relTxt = UiKit.Text(card.transform, c.StageLabel() + L.T(" · 好感 ", " · Affection ") + Math.Round(c.Affection) + L.T(" · 见面 ", " · Met ") + c.Visits + L.T(" 次", "x"), 12f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
                 UiKit.Anchor(relTxt.gameObject, new Vector2(0.44f, 0.08f), new Vector2(0.88f, 0.32f), Vector2.zero, Vector2.zero);
             }
 
@@ -282,12 +282,12 @@ namespace NpcSocial
             bool lookoutHere = NpcPresenceManager.IsActiveFor(c.Id) && NpcPresenceManager.Phase == VisitPhase.Lookout;
             bool intimateHere = NpcPresenceManager.IsActiveFor(c.Id) && NpcPresenceManager.Phase == VisitPhase.Intimate;
             string badge = followingHere
-                ? " <color=#54d18b>[正在一起逛街]</color>"
+                ? L.T(" <color=#54d18b>[正在一起逛街]</color>", " <color=#54d18b>[Walking Together]</color>")
                 : (lookoutHere
-                    ? " <color=#a06bff>[望风中]</color>"
+                    ? L.T(" <color=#a06bff>[望风中]</color>", " <color=#a06bff>[Lookout]</color>")
                     : (intimateHere
-                        ? " <color=#ff5fa2>[亲密互动中]</color>"
-                        : (inPerson ? " <color=#54d18b>[就在面前]</color>" : (activeHere ? " <color=#a06bff>[赶来中]</color>" : ""))));
+                        ? L.T(" <color=#ff5fa2>[亲密互动中]</color>", " <color=#ff5fa2>[Intimate]</color>")
+                        : (inPerson ? L.T(" <color=#54d18b>[就在面前]</color>", " <color=#54d18b>[Right Here]</color>") : (activeHere ? L.T(" <color=#a06bff>[赶来中]</color>", " <color=#a06bff>[On the Way]</color>") : ""))));
             string headClickName = c.Name;
             Button nameBtn = UiKit.Button(head.transform, UiKit.Escape(c.Name) + badge, 19f, new Color(0f, 0f, 0f, 0f), UiKit.Ink, delegate
             {
@@ -301,7 +301,7 @@ namespace NpcSocial
             }
             UiKit.Anchor(nameBtn.gameObject, new Vector2(0.075f, debugRel ? 0.62f : 0.52f), new Vector2(0.61f, 0.94f), new Vector2(48f, 0f), Vector2.zero);
 
-            string subStr = UiKit.Escape(c.Tag) + " · 见面 " + c.Visits + " 次" + (debugRel ? (" · " + c.StageLabel()) : "") + (busy ? " · 输入中..." : "");
+            string subStr = UiKit.Escape(c.Tag) + L.T(" · 见面 ", " · Met ") + c.Visits + L.T(" 次", "x") + (debugRel ? (" · " + c.StageLabel()) : "") + (busy ? L.T(" · 输入中...", " · Typing...") : "");
             TextMeshProUGUI metaTxt = UiKit.Text(head.transform, subStr, 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(metaTxt.gameObject, new Vector2(0.075f, debugRel ? 0.36f : 0.10f), new Vector2(0.62f, debugRel ? 0.62f : 0.50f), new Vector2(48f, 0f), Vector2.zero);
 
@@ -316,44 +316,44 @@ namespace NpcSocial
             }
 
             int memCount = c.Memory != null ? c.Memory.Count : 0;
-            Button memBtn = UiKit.BorderButton(head.transform, showPersonaCard ? "看聊天" : ("人设/记忆(" + memCount + ")"), 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button memBtn = UiKit.BorderButton(head.transform, showPersonaCard ? L.T("看聊天", "Chat") : L.T("人设/记忆(" + memCount + ")", "Bio/Mem(" + memCount + ")"), 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 showPersonaCard = !showPersonaCard;
                 RefreshAll();
             });
             UiKit.Anchor(memBtn.gameObject, new Vector2(0.635f, debugRel ? 0.42f : 0.22f), new Vector2(0.805f, debugRel ? 0.86f : 0.78f), Vector2.zero, Vector2.zero);
 
-            string invText = "约ta见面";
+            string invText = L.T("约ta见面", "Meet Up");
             Color invCol = UiKit.Primary;
             bool invEnabled = true;
             if (NpcPresenceManager.IsActiveFor(c.Id))
             {
                 if (NpcPresenceManager.Phase == VisitPhase.Arrived || NpcPresenceManager.Phase == VisitPhase.Following || NpcPresenceManager.Phase == VisitPhase.Lookout)
                 {
-                    invText = "当面告别";
+                    invText = L.T("当面告别", "Say Bye");
                     invCol = UiKit.Ok;
                 }
                 else if (NpcPresenceManager.Phase == VisitPhase.Walking)
                 {
-                    invText = "取消邀约";
+                    invText = L.T("取消邀约", "Cancel");
                     invCol = UiKit.Danger;
                 }
                 else if (NpcPresenceManager.Phase == VisitPhase.Intimate)
                 {
-                    invText = "互动中";
+                    invText = L.T("互动中", "Busy");
                     invCol = UiKit.Card2;
                     invEnabled = false;
                 }
                 else
                 {
-                    invText = "离开中";
+                    invText = L.T("离开中", "Leaving");
                     invCol = UiKit.Card2;
                     invEnabled = false;
                 }
             }
             else if (NpcPresenceManager.IsActive)
             {
-                invText = "他人到访中";
+                invText = L.T("他人到访中", "Visiting");
                 invCol = UiKit.Card2;
                 invEnabled = false;
             }
@@ -367,7 +367,7 @@ namespace NpcSocial
             string bannerMsg = noticeText;
             if (string.IsNullOrEmpty(bannerMsg) && !showCrisis && !showProposal && c.Channel == "local" && c.Suspicion >= 15f && !c.KnowsSecret)
             {
-                bannerMsg = "现实侧怀疑值：" + Math.Round(c.Suspicion) + "/100 —— 注意不要让她在现实中察觉你的秘密。";
+                bannerMsg = L.T("现实侧怀疑值：" + Math.Round(c.Suspicion) + "/100 —— 注意不要让她在现实中察觉你的秘密。", "Real-life Suspicion: " + Math.Round(c.Suspicion) + "/100 — be careful not to blow your cover.");
             }
 
             float scrollTop = headBottom - 0.01f;
@@ -380,27 +380,27 @@ namespace NpcSocial
                 UiKit.Anchor(crisis, new Vector2(0f, crisisBottom), new Vector2(1f, headBottom - 0.008f), Vector2.zero, Vector2.zero);
 
                 string cTitle = isShowdown
-                    ? ("[身份即将拆穿！怀疑值 " + Math.Round(c.Suspicion) + "/100] " + c.Name + " 正在等待你的正面回应：")
-                    : ("[注意] " + c.Name + " 对你似乎起疑了（怀疑值 " + Math.Round(c.Suspicion) + "/100）— 选择如何应对：");
+                    ? L.T("[身份即将拆穿！怀疑值 " + Math.Round(c.Suspicion) + "/100] " + c.Name + " 正在等待你的正面回应：", "[COVER NEARLY BLOWN! Suspicion " + Math.Round(c.Suspicion) + "/100] " + c.Name + " awaits your answer:")
+                    : L.T("[注意] " + c.Name + " 对你似乎起疑了（怀疑值 " + Math.Round(c.Suspicion) + "/100）— 选择如何应对：", "[Heads Up] " + c.Name + " seems suspicious (Suspicion " + Math.Round(c.Suspicion) + "/100) — choose how to respond:");
                 TextMeshProUGUI cTxt = UiKit.Text(crisis.transform, UiKit.Escape(cTitle), 13f, UiKit.WarnAmberInk, TextAlignmentOptions.MidlineLeft);
                 UiKit.Anchor(cTxt.gameObject, new Vector2(0.02f, 0.54f), new Vector2(0.98f, 0.96f), Vector2.zero, Vector2.zero);
 
                 NpcContact targetNpc = c;
-                Button denyBtn = UiKit.BorderButton(crisis.transform, isShowdown ? "强行否认(极难)" : "装傻否认", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+                Button denyBtn = UiKit.BorderButton(crisis.transform, isShowdown ? L.T("强行否认(极难)", "Hard Deny (Very Hard)") : L.T("装傻否认", "Play Dumb"), 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
                 {
                     ChatService.ResolveExposureChoice(targetNpc, "deny", delegate { RefreshAll(); });
                 });
                 denyBtn.interactable = !busy;
                 UiKit.Anchor(denyBtn.gameObject, new Vector2(0.02f, 0.08f), new Vector2(0.32f, 0.50f), Vector2.zero, Vector2.zero);
 
-                Button defBtn = UiKit.BorderButton(crisis.transform, isShowdown ? "硬岔话题" : "转移话题", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+                Button defBtn = UiKit.BorderButton(crisis.transform, isShowdown ? L.T("硬岔话题", "Force Deflect") : L.T("转移话题", "Deflect"), 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
                 {
                     ChatService.ResolveExposureChoice(targetNpc, "deflect", delegate { RefreshAll(); });
                 });
                 defBtn.interactable = !busy;
                 UiKit.Anchor(defBtn.gameObject, new Vector2(0.34f, 0.08f), new Vector2(0.65f, 0.50f), Vector2.zero, Vector2.zero);
 
-                Button confBtn = UiKit.BorderButton(crisis.transform, isShowdown ? "干脆坦白(解围)" : "干脆坦白", 13f, UiKit.Primary, UiKit.Pink, Color.white, delegate
+                Button confBtn = UiKit.BorderButton(crisis.transform, isShowdown ? L.T("干脆坦白(解围)", "Confess (Settle)") : L.T("干脆坦白", "Confess"), 13f, UiKit.Primary, UiKit.Pink, Color.white, delegate
                 {
                     ChatService.ResolveExposureChoice(targetNpc, "confess", delegate { RefreshAll(); });
                 });
@@ -414,18 +414,18 @@ namespace NpcSocial
                 GameObject prop = UiKit.CardPanel(mainBody.transform, "ProposalCard", UiKit.Card2, UiKit.Purple, 1.5f);
                 UiKit.Anchor(prop, new Vector2(0f, propBottom), new Vector2(1f, headBottom - 0.008f), Vector2.zero, Vector2.zero);
 
-                string pLabel = string.IsNullOrEmpty(c.PendingProposalText) ? (c.Name + " 发出了一个主动提议") : c.PendingProposalText;
-                TextMeshProUGUI pTxt = UiKit.Text(prop.transform, "<color=#ff5fa2>[TA 的提议]</color> " + UiKit.Escape(pLabel), 13f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+                string pLabel = string.IsNullOrEmpty(c.PendingProposalText) ? (c.Name + L.T(" 发出了一个主动提议", " sent a suggestion")) : c.PendingProposalText;
+                TextMeshProUGUI pTxt = UiKit.Text(prop.transform, "<color=#ff5fa2>" + L.T("[TA 的提议]", "[Suggestion]") + "</color> " + UiKit.Escape(pLabel), 13f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
                 UiKit.Anchor(pTxt.gameObject, new Vector2(0.02f, 0.50f), new Vector2(0.98f, 0.96f), Vector2.zero, Vector2.zero);
 
                 NpcContact targetNpc = c;
-                Button accBtn = UiKit.Button(prop.transform, "答应她", 13f, UiKit.Primary, Color.white, delegate
+                Button accBtn = UiKit.Button(prop.transform, L.T("答应她", "Accept"), 13f, UiKit.Primary, Color.white, delegate
                 {
                     ChatService.ResolveProposal(targetNpc, true, delegate { RefreshAll(); });
                 });
                 UiKit.Anchor(accBtn.gameObject, new Vector2(0.02f, 0.08f), new Vector2(0.48f, 0.46f), Vector2.zero, Vector2.zero);
 
-                Button decBtn = UiKit.BorderButton(prop.transform, "下次再说", 13f, UiKit.Card, UiKit.Line, UiKit.Muted, delegate
+                Button decBtn = UiKit.BorderButton(prop.transform, L.T("下次再说", "Later"), 13f, UiKit.Card, UiKit.Line, UiKit.Muted, delegate
                 {
                     ChatService.ResolveProposal(targetNpc, false, delegate { RefreshAll(); });
                 });
@@ -455,17 +455,17 @@ namespace NpcSocial
                 string locInfo;
                 if (NpcPresenceManager.TryGetActiveDistanceAndDir(out distM, out dirHint))
                 {
-                    locInfo = NpcPresenceManager.StatusTextFor(c.Id) + " · 约 " + Math.Round(distM) + "m（" + dirHint + "）";
+                    locInfo = NpcPresenceManager.StatusTextFor(c.Id) + L.T(" · 约 ", " · ~") + Math.Round(distM) + "m" + L.T("（", " (") + dirHint + L.T("）", ")");
                 }
                 else
                 {
                     locInfo = NpcPresenceManager.StatusTextFor(c.Id);
                 }
 
-                TextMeshProUGUI vTxt = UiKit.Text(vBar.transform, "<color=#54d18b>●</color> 3D 现场：" + UiKit.Escape(locInfo), 13f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
+                TextMeshProUGUI vTxt = UiKit.Text(vBar.transform, "<color=#54d18b>●</color> " + L.T("3D 现场：", "3D Scene: ") + UiKit.Escape(locInfo), 13f, UiKit.Ink, TextAlignmentOptions.MidlineLeft);
                 UiKit.Anchor(vTxt.gameObject, new Vector2(0.02f, 0.06f), new Vector2(0.585f, 0.94f), Vector2.zero, Vector2.zero);
 
-                Button summonBtn = UiKit.Button(vBar.transform, "召到身前并查看", 13f, UiKit.Primary, Color.white, delegate
+                Button summonBtn = UiKit.Button(vBar.transform, L.T("召到身前并查看", "Summon & Look"), 13f, UiKit.Primary, Color.white, delegate
                 {
                     string sMsg;
                     if (NpcPresenceManager.SummonCloser(out sMsg))
@@ -480,7 +480,7 @@ namespace NpcSocial
                 });
                 UiKit.Anchor(summonBtn.gameObject, new Vector2(0.595f, 0.14f), new Vector2(0.845f, 0.86f), Vector2.zero, Vector2.zero);
 
-                Button cancelVBtn = UiKit.BorderButton(vBar.transform, "结束/取消", 12f, UiKit.Card, UiKit.Line, UiKit.Muted, delegate
+                Button cancelVBtn = UiKit.BorderButton(vBar.transform, L.T("结束/取消", "End/Cancel"), 12f, UiKit.Card, UiKit.Line, UiKit.Muted, delegate
                 {
                     NpcPresenceManager.CancelOrEndEarly();
                     RefreshAll();
@@ -508,7 +508,7 @@ namespace NpcSocial
                 GameObject qBar = UiKit.CardPanel(mainBody.transform, "QuoteBar", UiKit.Card2, UiKit.Line, 1f);
                 UiKit.Anchor(qBar, new Vector2(0f, 0.103f), new Vector2(1f, 0.155f), Vector2.zero, Vector2.zero);
                 string qShow = replyToChatText.Length > 34 ? replyToChatText.Substring(0, 34) + "..." : replyToChatText;
-                TextMeshProUGUI qTxt = UiKit.Text(qBar.transform, "<color=#a06bff>引用：</color>" + UiKit.Escape(qShow), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+                TextMeshProUGUI qTxt = UiKit.Text(qBar.transform, "<color=#a06bff>" + L.T("引用：", "Quote: ") + "</color>" + UiKit.Escape(qShow), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
                 UiKit.Anchor(qTxt.gameObject, new Vector2(0.02f, 0f), new Vector2(0.88f, 1f), Vector2.zero, Vector2.zero);
                 Button clrQBtn = UiKit.Button(qBar.transform, "×", 16f, new Color(0f, 0f, 0f, 0f), UiKit.Muted, delegate
                 {
@@ -525,12 +525,12 @@ namespace NpcSocial
             inputLine.GetComponent<Image>().raycastTarget = false;
             UiKit.Anchor(inputLine, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -1.5f), Vector2.zero);
 
-            chatInput = UiKit.Input(inputBar.transform, inPerson ? "面对面说点什么（Enter 发送）..." : "发消息（Enter 发送）...");
+            chatInput = UiKit.Input(inputBar.transform, inPerson ? L.T("面对面说点什么（Enter 发送）...", "Say something face-to-face (Enter)...") : L.T("发消息（Enter 发送）...", "Message (Enter to send)..."));
             chatInput.text = draftChatText ?? "";
             UiKit.Anchor(chatInput.gameObject, new Vector2(0f, 0.12f), new Vector2(0.585f, 0.88f), Vector2.zero, Vector2.zero);
 
             NpcContact photoContact = c;
-            Button photoBtn = UiKit.BorderButton(inputBar.transform, "拍照", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button photoBtn = UiKit.BorderButton(inputBar.transform, L.T("拍照", "Snap"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 if (ChatService.IsBusy(photoContact.Id)) return;
                 string pErr;
@@ -542,7 +542,7 @@ namespace NpcSocial
             photoBtn.interactable = !busy && !showPersonaCard;
             UiKit.Anchor(photoBtn.gameObject, new Vector2(0.598f, 0.12f), new Vector2(0.712f, 0.88f), Vector2.zero, Vector2.zero);
 
-            Button albumBtn = UiKit.BorderButton(inputBar.transform, "相册", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button albumBtn = UiKit.BorderButton(inputBar.transform, L.T("相册", "Album"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 if (ChatService.IsBusy(photoContact.Id)) return;
                 albumPickerMode = "dm";
@@ -553,7 +553,7 @@ namespace NpcSocial
             albumBtn.interactable = !busy && !showPersonaCard;
             UiKit.Anchor(albumBtn.gameObject, new Vector2(0.724f, 0.12f), new Vector2(0.838f, 0.88f), Vector2.zero, Vector2.zero);
 
-            Button sendBtn = UiKit.Button(inputBar.transform, "发送", 16f, UiKit.Primary, Color.white, OnSendChatClicked);
+            Button sendBtn = UiKit.Button(inputBar.transform, L.T("发送", "Send"), 16f, UiKit.Primary, Color.white, OnSendChatClicked);
             sendBtn.interactable = !busy && !showPersonaCard;
             UiKit.Anchor(sendBtn.gameObject, new Vector2(0.85f, 0.12f), new Vector2(1f, 0.88f), Vector2.zero, Vector2.zero);
         }
@@ -568,7 +568,7 @@ namespace NpcSocial
 
             if (msgs.Count == 0)
             {
-                AddInfoRow(parent, "还没有聊天，发一句试试。", 54f);
+                AddInfoRow(parent, L.T("还没有聊天，发一句试试。", "No messages yet. Say hi!"), 54f);
                 return;
             }
 
@@ -622,8 +622,8 @@ namespace NpcSocial
                 }
 
                 string hhmm = TimeFmt.Hhmm(m.Unix);
-                string meta = m.FromMe ? ((string.IsNullOrEmpty(hhmm) ? "" : (hhmm + " · ")) + "已读") : hhmm;
-                string quoteHdr = hasQuote ? ("<color=#9a93ad><size=12>「引用」" + UiKit.Escape(m.ReplyToText) + "</size></color>\n") : "";
+                string meta = m.FromMe ? ((string.IsNullOrEmpty(hhmm) ? "" : (hhmm + " · ")) + L.T("已读", "Read")) : hhmm;
+                string quoteHdr = hasQuote ? ("<color=#9a93ad><size=12>" + L.T("「引用」", "[Quote] ") + UiKit.Escape(m.ReplyToText) + "</size></color>\n") : "";
                 string body = quoteHdr + UiKit.Escape(text) + (string.IsNullOrEmpty(meta) ? "" : ("\n<color=#9a93ad><size=11>" + meta + "</size></color>"));
                 TextMeshProUGUI label = UiKit.Text(
                     bubble.transform,
@@ -634,7 +634,7 @@ namespace NpcSocial
                 UiKit.Stretch(label.gameObject, 12f, 5f, 44f, topPad);
 
                 string qText = text;
-                Button quoteBtn = UiKit.Button(bubble.transform, "引用", 11f, new Color(0f, 0f, 0f, 0f), UiKit.Muted, delegate
+                Button quoteBtn = UiKit.Button(bubble.transform, L.T("引用", "Quote"), 11f, new Color(0f, 0f, 0f, 0f), UiKit.Muted, delegate
                 {
                     replyToChatText = qText;
                     RefreshAll();
@@ -655,20 +655,20 @@ namespace NpcSocial
         private void BuildPersonaAndMemory(Transform parent, NpcContact c)
         {
             string stages = (c.PreferredStages != null && c.PreferredStages.Count > 0)
-                ? string.Join("、", c.PreferredStages.ToArray())
-                : "任意公共区域";
+                ? string.Join(L.T("、", ", "), c.PreferredStages.ToArray())
+                : L.T("任意公共区域", "Any public area");
 
-            string secretStatus = c.KnowsSecret ? "已坦白全部秘密" : (c.KnowsPrivate ? "见过私人照片/大胆一面" : "只知道普通日常面");
-            string info = "<b>人设</b>\n" + UiKit.Escape(c.Personality) +
-                          "\n\n<b>说话风格</b>\n" + UiKit.Escape(c.Style) +
-                          "\n\n<b>当前阶段</b>：" + c.StageLabel() + "（见面 " + c.Visits + " 次 · " + secretStatus + "）" +
-                          "\n<b>常去地点</b>：" + UiKit.Escape(stages);
+            string secretStatus = c.KnowsSecret ? L.T("已坦白全部秘密", "Knows your full secret") : (c.KnowsPrivate ? L.T("见过私人照片/大胆一面", "Has seen private photos / bold side") : L.T("只知道普通日常面", "Only knows your everyday side"));
+            string info = "<b>" + L.T("人设", "Persona") + "</b>\n" + UiKit.Escape(c.Personality) +
+                          "\n\n<b>" + L.T("说话风格", "Voice / Style") + "</b>\n" + UiKit.Escape(c.Style) +
+                          "\n\n<b>" + L.T("当前阶段", "Stage") + "</b>：" + c.StageLabel() + L.T("（见面 " + c.Visits + " 次 · " + secretStatus + "）", " (Met " + c.Visits + "x · " + secretStatus + ")") +
+                          "\n<b>" + L.T("常去地点", "Hangouts") + "</b>：" + UiKit.Escape(stages);
 
             GameObject card = UiKit.CardRow(parent, 210f, UiKit.Card, UiKit.Line, null);
             TextMeshProUGUI txt = UiKit.Text(card.transform, info, 15f, UiKit.Ink, TextAlignmentOptions.TopLeft);
             UiKit.Stretch(txt.gameObject, 14f, 12f, 14f, 12f);
 
-            AddSectionTitle(parent, "TA 的记忆");
+            AddSectionTitle(parent, L.T("TA 的记忆", "Memories"));
             List<string> mems;
             lock (SocialStore.Sync)
             {
@@ -676,7 +676,7 @@ namespace NpcSocial
             }
             if (mems.Count == 0)
             {
-                AddInfoRow(parent, "暂无记忆记录。", 46f);
+                AddInfoRow(parent, L.T("暂无记忆记录。", "No memories recorded yet."), 46f);
                 return;
             }
             for (int i = mems.Count - 1; i >= 0; i--)
@@ -721,17 +721,17 @@ namespace NpcSocial
             UiKit.Anchor(nameTxt.gameObject, new Vector2(0.08f, 0.50f), new Vector2(0.60f, 0.94f), Vector2.zero, Vector2.zero);
 
             int memberCount = r.Members != null ? r.Members.Count + 1 : 1;
-            TextMeshProUGUI subTxt = UiKit.Text(head.transform, memberCount + " 人 · " + UiKit.Escape(r.Desc) + (busy ? " · 群友输入中..." : ""), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+            TextMeshProUGUI subTxt = UiKit.Text(head.transform, memberCount + L.T(" 人 · ", " members · ") + UiKit.Escape(r.Desc) + (busy ? L.T(" · 群友输入中...", " · Members typing...") : ""), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
             UiKit.Anchor(subTxt.gameObject, new Vector2(0.08f, 0.10f), new Vector2(0.60f, 0.50f), Vector2.zero, Vector2.zero);
 
-            Button invRoomBtn = UiKit.BorderButton(head.transform, "+拉人", 13f, UiKit.Card2, showRoomInviteBar ? UiKit.Purple : UiKit.Line, UiKit.Ink, delegate
+            Button invRoomBtn = UiKit.BorderButton(head.transform, L.T("+拉人", "+Invite"), 13f, UiKit.Card2, showRoomInviteBar ? UiKit.Purple : UiKit.Line, UiKit.Ink, delegate
             {
                 showRoomInviteBar = !showRoomInviteBar;
                 RefreshAll();
             });
             UiKit.Anchor(invRoomBtn.gameObject, new Vector2(0.61f, 0.22f), new Vector2(0.725f, 0.78f), Vector2.zero, Vector2.zero);
 
-            Button chatterBtn = UiKit.BorderButton(head.transform, "聊两句", 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button chatterBtn = UiKit.BorderButton(head.transform, L.T("聊两句", "Chatter"), 13f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 ChatService.TriggerRoomChatter(r, delegate { RefreshAll(); });
             });
@@ -740,7 +740,7 @@ namespace NpcSocial
 
             bool confirmDel = confirmDeleteRoomId == r.Id;
             string delRid = r.Id;
-            Button delRoomBtn = UiKit.BorderButton(head.transform, confirmDel ? "确认删?" : "删群", 13f, confirmDel ? UiKit.Danger : UiKit.Card2, confirmDel ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
+            Button delRoomBtn = UiKit.BorderButton(head.transform, confirmDel ? L.T("确认删?", "Sure?") : L.T("删群", "Delete"), 13f, confirmDel ? UiKit.Danger : UiKit.Card2, confirmDel ? UiKit.Danger : UiKit.Line, UiKit.Ink, delegate
             {
                 if (confirmDeleteRoomId != delRid)
                 {
@@ -751,7 +751,7 @@ namespace NpcSocial
                 confirmDeleteRoomId = "";
                 SocialStore.DeleteRoom(delRid);
                 activeRoomId = null;
-                ShowToast("已删除群聊");
+                ShowToast(L.T("已删除群聊", "Group chat deleted"));
                 RefreshAll();
             });
             UiKit.Anchor(delRoomBtn.gameObject, new Vector2(0.872f, 0.22f), new Vector2(0.99f, 0.78f), Vector2.zero, Vector2.zero);
@@ -768,11 +768,11 @@ namespace NpcSocial
                 {
                     string mName = r.Members[i];
                     NpcContact linked = SocialStore.ContactByName(mName);
-                    string label = linked != null ? (mName + " (私聊)") : mName;
+                    string label = linked != null ? L.T(mName + " (私聊)", mName + " (DM)") : mName;
                     Button chip = UiKit.BorderButton(chipsRow.transform, label, 12f, UiKit.Card2, linked != null ? UiKit.Purple : UiKit.Line, UiKit.Ink, delegate
                     {
                         if (linked != null) OpenChatByContactId(linked.Id);
-                        else ShowToast(mName + " 只是群里常驻群友，不能单独私聊");
+                        else ShowToast(L.T(mName + " 只是群里常驻群友，不能单独私聊", mName + " is a group regular and cannot be DM'd directly"));
                     });
                     float w = Math.Min(0.24f, Math.Max(0.14f, label.Length * 0.021f));
                     if (x + w > 0.99f) break;
@@ -798,11 +798,11 @@ namespace NpcSocial
                     invCount++;
                     string cName = candidate.Name;
                     string rId = r.Id;
-                    Button addBtn = UiKit.BorderButton(invStrip.transform, "+ 拉" + cName, 12f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
+                    Button addBtn = UiKit.BorderButton(invStrip.transform, L.T("+ 拉" + cName, "+ " + cName), 12f, UiKit.Card, UiKit.Line, UiKit.Ink, delegate
                     {
                         if (SocialStore.InviteToRoom(rId, cName))
                         {
-                            ShowToast("已邀请 " + cName + " 加入群聊");
+                            ShowToast(L.T("已邀请 " + cName + " 加入群聊", "Invited " + cName + " to the group"));
                         }
                         showRoomInviteBar = false;
                         RefreshAll();
@@ -813,7 +813,7 @@ namespace NpcSocial
                 }
                 if (invCount == 0)
                 {
-                    TextMeshProUGUI fullTxt = UiKit.Text(invStrip.transform, "全部独立 NPC 都在这个群里了", 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
+                    TextMeshProUGUI fullTxt = UiKit.Text(invStrip.transform, L.T("全部独立 NPC 都在这个群里了", "All interactive NPCs are already in this group"), 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft);
                     UiKit.Stretch(fullTxt.gameObject, 12f, 2f, 12f, 2f);
                 }
             }
@@ -871,11 +871,11 @@ namespace NpcSocial
             GameObject inputBar = UiKit.Panel(mainBody.transform, "RoomInputBar", new Color(0f, 0f, 0f, 0f));
             UiKit.Anchor(inputBar, new Vector2(0f, 0f), new Vector2(1f, 0.098f), Vector2.zero, Vector2.zero);
 
-            roomInput = UiKit.Input(inputBar.transform, "在群里说点什么（Enter 发送）...");
+            roomInput = UiKit.Input(inputBar.transform, L.T("在群里说点什么（Enter 发送）...", "Message group (Enter to send)..."));
             roomInput.text = draftRoomText ?? "";
             UiKit.Anchor(roomInput.gameObject, new Vector2(0f, 0.12f), new Vector2(0.705f, 0.88f), Vector2.zero, Vector2.zero);
 
-            Button roomAlbumBtn = UiKit.BorderButton(inputBar.transform, "相册", 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
+            Button roomAlbumBtn = UiKit.BorderButton(inputBar.transform, L.T("相册", "Album"), 14f, UiKit.Card2, UiKit.Line, UiKit.Ink, delegate
             {
                 if (ChatService.IsBusy(r.Id)) return;
                 albumPickerMode = "room";
@@ -886,7 +886,7 @@ namespace NpcSocial
             roomAlbumBtn.interactable = !busy;
             UiKit.Anchor(roomAlbumBtn.gameObject, new Vector2(0.715f, 0.12f), new Vector2(0.838f, 0.88f), Vector2.zero, Vector2.zero);
 
-            Button sendBtn = UiKit.Button(inputBar.transform, "发送", 16f, UiKit.Primary, Color.white, OnSendRoomClicked);
+            Button sendBtn = UiKit.Button(inputBar.transform, L.T("发送", "Send"), 16f, UiKit.Primary, Color.white, OnSendRoomClicked);
             sendBtn.interactable = !busy;
             UiKit.Anchor(sendBtn.gameObject, new Vector2(0.85f, 0.12f), new Vector2(1f, 0.88f), Vector2.zero, Vector2.zero);
         }

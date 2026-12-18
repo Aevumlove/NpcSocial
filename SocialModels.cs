@@ -30,9 +30,11 @@ namespace NpcSocial
             AmbientAccounts = new List<AmbientAccount>();
             BlockedUsers = new List<string>();
             FollowedUsers = new List<string>();
-            SkylineBio = "深夜散步与随拍 · 匿名账号";
-            LocalBio = "樱台公寓普通住户 · 日常记录";
-            PlayerPersona = "表面上是樱台公寓里文静安分的女学生真菜香，只有深夜在里网才会流露更大胆、渴望被注视的一面。";
+            SkylineBio = L.T("深夜散步与随拍 · 匿名账号", "Late-night walks & snapshots · Alt account");
+            LocalBio = L.T("樱台公寓普通住户 · 日常记录", "Sakuradai Apt resident · Daily notes");
+            PlayerPersona = L.T(
+                "表面上是樱台公寓里文静安分的女学生真菜香，只有深夜在里网才会流露更大胆、渴望被注视的一面。",
+                "Outwardly Manaka is a quiet, well-behaved college student living at Sakuradai Apt—only online late at night does she let out her daring exhibitionist side.");
         }
     }
 
@@ -89,12 +91,17 @@ namespace NpcSocial
             Chat = new List<SocialChatMessage>();
         }
 
+        public bool IsIntimate()
+        {
+            return Affection >= 80f && Desire >= 70f && Trust >= 60f;
+        }
+
         public string StageLabel()
         {
-            if (Affection >= 80f && Desire >= 70f && Trust >= 60f) return "亲密";
-            if (Affection >= 60f && Desire >= 45f && Trust >= 40f) return "暧昧";
-            if (Affection >= 30f && Familiarity >= 4) return "熟人";
-            return "陌生";
+            if (Affection >= 80f && Desire >= 70f && Trust >= 60f) return L.T("亲密", "Intimate");
+            if (Affection >= 60f && Desire >= 45f && Trust >= 40f) return L.T("暧昧", "Flirty");
+            if (Affection >= 30f && Familiarity >= 4) return L.T("熟人", "Acquaintance");
+            return L.T("陌生", "Stranger");
         }
 
         public string NextStageSummary(out float progress01)
@@ -102,31 +109,31 @@ namespace NpcSocial
             if (Affection >= 80f && Desire >= 70f && Trust >= 60f)
             {
                 progress01 = 1f;
-                return "亲密 · 已到最高阶段";
+                return L.T("亲密 · 已到最高阶段", "Intimate · Max tier reached");
             }
             if (Affection >= 60f && Desire >= 45f && Trust >= 40f)
             {
                 progress01 = Math.Max(0f, Math.Min(1f, Affection / 80f));
                 List<string> unmet = new List<string>();
-                if (Affection < 80f) unmet.Add("好感 " + Math.Round(Affection) + "/80");
-                if (Trust < 60f) unmet.Add("信任 " + Math.Round(Trust) + "/60");
-                if (Desire < 70f) unmet.Add("欲望 " + Math.Round(Desire) + "/70");
-                return "距离「亲密」还需：" + string.Join(" · ", unmet.ToArray());
+                if (Affection < 80f) unmet.Add(L.T("好感 ", "Affection ") + Math.Round(Affection) + "/80");
+                if (Trust < 60f) unmet.Add(L.T("信任 ", "Trust ") + Math.Round(Trust) + "/60");
+                if (Desire < 70f) unmet.Add(L.T("欲望 ", "Desire ") + Math.Round(Desire) + "/70");
+                return L.T("距离「亲密」还需：", "To Intimate: ") + string.Join(" · ", unmet.ToArray());
             }
             if (Affection >= 30f && Familiarity >= 4)
             {
                 progress01 = Math.Max(0f, Math.Min(1f, Affection / 60f));
                 List<string> unmet = new List<string>();
-                if (Affection < 60f) unmet.Add("好感 " + Math.Round(Affection) + "/60");
-                if (Trust < 40f) unmet.Add("信任 " + Math.Round(Trust) + "/40");
-                if (Desire < 45f) unmet.Add("欲望 " + Math.Round(Desire) + "/45");
-                return "距离「暧昧」还需：" + string.Join(" · ", unmet.ToArray());
+                if (Affection < 60f) unmet.Add(L.T("好感 ", "Affection ") + Math.Round(Affection) + "/60");
+                if (Trust < 40f) unmet.Add(L.T("信任 ", "Trust ") + Math.Round(Trust) + "/40");
+                if (Desire < 45f) unmet.Add(L.T("欲望 ", "Desire ") + Math.Round(Desire) + "/45");
+                return L.T("距离「暧昧」还需：", "To Flirty: ") + string.Join(" · ", unmet.ToArray());
             }
             progress01 = Math.Max(0f, Math.Min(1f, Affection / 30f));
             List<string> reqs = new List<string>();
-            if (Affection < 30f) reqs.Add("好感 " + Math.Round(Affection) + "/30");
-            if (Familiarity < 4) reqs.Add("聊过 " + Familiarity + "/4");
-            return "距离「熟人」还需：" + string.Join(" · ", reqs.ToArray());
+            if (Affection < 30f) reqs.Add(L.T("好感 ", "Affection ") + Math.Round(Affection) + "/30");
+            if (Familiarity < 4) reqs.Add(L.T("聊过 ", "Chats ") + Familiarity + "/4");
+            return L.T("距离「熟人」还需：", "To Acquaintance: ") + string.Join(" · ", reqs.ToArray());
         }
 
         public void AddMemory(string text)
@@ -334,7 +341,9 @@ namespace NpcSocial
         {
             if (!string.IsNullOrWhiteSpace(AiDescription)) return AiDescription;
             if (!string.IsNullOrWhiteSpace(SceneMeta)) return SceneMeta;
-            return string.IsNullOrEmpty(StageDisplay) ? "游戏现场照片" : (StageDisplay + "的现场照片");
+            return string.IsNullOrEmpty(StageDisplay)
+                ? L.T("游戏现场照片", "In-game snapshot")
+                : L.T(StageDisplay + "的现场照片", "Snapshot at " + StageDisplay);
         }
     }
 
@@ -393,13 +402,13 @@ namespace NpcSocial
 
         public static string Ago(double unix)
         {
-            if (unix <= 0) return "刚刚";
+            if (unix <= 0) return L.T("刚刚", "Just now");
             double now = SocialStore.NowUnix();
             double d = now - unix;
-            if (d < 60.0) return "刚刚";
-            if (d < 3600.0) return ((int)Math.Round(d / 60.0)) + " 分钟前";
-            if (d < 86400.0) return ((int)Math.Round(d / 3600.0)) + " 小时前";
-            return ((int)Math.Round(d / 86400.0)) + " 天前";
+            if (d < 60.0) return L.T("刚刚", "Just now");
+            if (d < 3600.0) return ((int)Math.Round(d / 60.0)) + L.T(" 分钟前", "m ago");
+            if (d < 86400.0) return ((int)Math.Round(d / 3600.0)) + L.T(" 小时前", "h ago");
+            return ((int)Math.Round(d / 86400.0)) + L.T(" 天前", "d ago");
         }
 
         public static string Hhmm(double unix)
@@ -423,7 +432,30 @@ namespace NpcSocial
     {
         public static string Display(string stageName)
         {
-            if (string.IsNullOrEmpty(stageName)) return "未知区域";
+            if (string.IsNullOrEmpty(stageName)) return L.T("未知区域", "Unknown Area");
+            if (L.IsEn)
+            {
+                switch (stageName)
+                {
+                    case "Apart": return "Apartment";
+                    case "Residence": return "Sakuradai";
+                    case "Convenience": return "Convenience Store";
+                    case "Park": return "Park";
+                    case "Street": return "Street";
+                    case "City": return "Downtown";
+                    case "TokyoStreet": return "Tokyo Street";
+                    case "Suburbs": return "Suburbs";
+                    case "FashionShop": return "Fashion Shop";
+                    case "BarberShop": return "Barber Shop";
+                    case "Laundry": return "Laundromat";
+                    case "ShoppingMall": return "Shopping Mall";
+                    case "StationFront": return "Station Plaza";
+                    case "Underpass": return "Underpass";
+                    case "Mansion": return "Luxury Condo";
+                    case "None": return "Main Menu";
+                    default: return stageName;
+                }
+            }
             switch (stageName)
             {
                 case "Apart": return "公寓";

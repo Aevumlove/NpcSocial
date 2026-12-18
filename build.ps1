@@ -1,7 +1,8 @@
 param(
     [string]$GameDir = $env:SFM_GAME_DIR,
     [string]$DotNetDir = $env:SFM_DOTNET6_DIR,
-    [string]$CscPath = ''
+    [string]$CscPath = '',
+    [string]$Lang = 'zh'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,6 +91,10 @@ if ($missing.Count -gt 0) {
     throw ('Missing reference(s): ' + ($missing -join ', '))
 }
 
+$isEn = ($Lang -ne $null -and $Lang.Trim().ToLowerInvariant() -eq 'en')
+$outName = if ($isEn) { 'NpcSocial_en.dll' } else { 'NpcSocial.dll' }
+$outPath = Join-Path $outDir $outName
+
 $args = @(
     '/nologo',
     '/noconfig',
@@ -98,14 +103,18 @@ $args = @(
     '/langversion:5',
     '/codepage:65001',
     '/warn:0',
-    ('/out:"' + (Join-Path $outDir 'NpcSocial.dll') + '"')
+    ('/out:"' + $outPath + '"')
 )
+if ($isEn) {
+    $args += '/define:DEFAULT_LANG_EN'
+}
 foreach ($r in $refs) {
     $args += ('/reference:"' + $r + '"')
 }
 
 $sources = @(
     'Plugin.cs',
+    'Loc.cs',
     'SocialModels.cs',
     'SocialStore.cs',
     'ActionFactories.cs',
@@ -138,4 +147,4 @@ if ($LASTEXITCODE -ne 0) {
     throw "csc failed with exit code $LASTEXITCODE"
 }
 
-Get-Item (Join-Path $outDir 'NpcSocial.dll') | Select-Object FullName, Length, LastWriteTime
+Get-Item $outPath | Select-Object FullName, Length, LastWriteTime

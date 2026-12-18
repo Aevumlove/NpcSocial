@@ -141,7 +141,7 @@ namespace NpcSocial
                     exposed = true;
                     watchedOrNoticed = true;
                     string veParts = ve.DescribeVisibleParts();
-                    exposedPart = !string.IsNullOrEmpty(veParts) ? veParts : "露出";
+                    exposedPart = !string.IsNullOrEmpty(veParts) ? veParts : L.T("露出", "exposure");
                 }
                 else
                 {
@@ -152,7 +152,7 @@ namespace NpcSocial
                             && (NpcManager.Instance.IsWatchingStranger
                                 || NpcManager.Instance.IsSomeOnePlayerFound
                                 || NpcManager.Instance.IsRiseStrange));
-                    exposedPart = effExposed != ExposedParts.None ? effExposed.ToString() : "露出";
+                    exposedPart = effExposed != ExposedParts.None ? effExposed.ToString() : L.T("露出", "exposure");
                 }
                 masked = PlayerData.IsActiveEyeMask();
             }
@@ -253,15 +253,17 @@ namespace NpcSocial
             }
 
             string stageDisplay = StageNames.Display(stage.ToString());
-            string timeText = daytime ? "白天" : "夜晚";
+            string timeText = daytime ? L.T("白天", "daytime") : L.T("夜晚", "nighttime");
             string faceNote = hiddenReason == "eyemask"
-                ? "戴着眼罩"
-                : (hiddenReason == "back" ? "背面拍摄未露正脸" : (hiddenReason == "mosaic" ? "面部已打码" : "正面未遮脸"));
-            string fallbackMeta = timeText + "在" + stageDisplay + "被路人偷拍到的现场露出画面（" + exposedPart + "，" + faceNote + "）";
+                ? L.T("戴着眼罩", "wearing an eye mask")
+                : (hiddenReason == "back" ? L.T("背面拍摄未露正脸", "back view, face hidden") : (hiddenReason == "mosaic" ? L.T("面部已打码", "face blurred") : L.T("正面未遮脸", "front view, face visible")));
+            string fallbackMeta = L.T(
+                timeText + "在" + stageDisplay + "被路人偷拍到的现场露出画面（" + exposedPart + "，" + faceNote + "）",
+                "Candid " + timeText + " shot by a passerby at " + stageDisplay + " (" + exposedPart + ", " + faceNote + ")");
 
             try
             {
-                MessagePanelView.AddMessage("【街拍警觉】似乎有路人举起手机朝你拍了一张……", MessagePanelView.MessageType.Log);
+                MessagePanelView.AddMessage(L.T("【街拍警觉】似乎有路人举起手机朝你拍了一张……", "[Street Alert] A passerby seems to have raised their phone and snapped a photo of you..."), MessagePanelView.MessageType.Log);
             }
             catch
             {

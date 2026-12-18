@@ -116,7 +116,7 @@ namespace NpcSocial
             Camera cam = ResolveActiveCamera();
             if (cam == null)
             {
-                err = "当前画面没有可用的 3D 镜头，请进入场景后再拍照";
+                err = L.T("当前画面没有可用的 3D 镜头，请进入场景后再拍照", "No 3D camera available here; enter a playable scene first");
                 return false;
             }
 
@@ -278,7 +278,7 @@ namespace NpcSocial
             Camera baseCam = ResolveActiveCamera();
             if (baseCam == null)
             {
-                err = "当前画面没有可用的 3D 镜头，请进入场景后再拍照";
+                err = L.T("当前画面没有可用的 3D 镜头，请进入场景后再拍照", "No 3D camera available here; enter a playable scene first");
                 return false;
             }
 
@@ -332,7 +332,7 @@ namespace NpcSocial
                 EnsureImageConversionMethods();
                 if (encodeJpgMethod == null)
                 {
-                    err = "图片编码接口不可用";
+                    err = L.T("图片编码接口不可用", "Image encoder unavailable");
                     return false;
                 }
 
@@ -340,7 +340,7 @@ namespace NpcSocial
                 ICollection<byte> col = encodedObj as ICollection<byte>;
                 if (col == null || col.Count == 0)
                 {
-                    err = "图片编码失败";
+                    err = L.T("图片编码失败", "Failed to encode JPG");
                     return false;
                 }
 
@@ -376,7 +376,7 @@ namespace NpcSocial
             }
             catch (Exception e)
             {
-                err = "拍照失败：" + e.Message;
+                err = L.T("拍照失败：", "Capture failed: ") + e.Message;
                 Plugin.Log.LogWarning("NpcSocial PhotoService.CaptureFromPose error: " + e);
                 return false;
             }
@@ -656,20 +656,20 @@ namespace NpcSocial
             err = "";
             if (string.IsNullOrWhiteSpace(sourceRelPath))
             {
-                err = "原图路径无效";
+                err = L.T("原图路径无效", "Invalid source image path");
                 return false;
             }
             string fullSrc = ResolveFullPath(sourceRelPath);
             if (string.IsNullOrEmpty(fullSrc) || !File.Exists(fullSrc))
             {
-                err = "原图文件不存在";
+                err = L.T("原图文件不存在", "Source image file not found");
                 return false;
             }
 
             EnsureImageConversionMethods();
             if (loadImageMethod == null || il2CppByteArrayType == null || encodeJpgMethod == null)
             {
-                err = "图片处理接口不可用";
+                err = L.T("图片处理接口不可用", "Image processing API unavailable");
                 return false;
             }
 
@@ -679,7 +679,7 @@ namespace NpcSocial
                 byte[] srcBytes = File.ReadAllBytes(fullSrc);
                 if (srcBytes == null || srcBytes.Length == 0)
                 {
-                    err = "原图为空";
+                    err = L.T("原图为空", "Source image is empty");
                     return false;
                 }
 
@@ -688,7 +688,7 @@ namespace NpcSocial
                 object loaded = loadImageMethod.Invoke(null, new object[] { tex, ilBytes });
                 if (!(loaded is bool) || !(bool)loaded)
                 {
-                    err = "无法解码原图";
+                    err = L.T("无法解码原图", "Failed to decode source image");
                     return false;
                 }
 
@@ -696,7 +696,7 @@ namespace NpcSocial
                 int h = tex.height;
                 if (w < 16 || h < 16)
                 {
-                    err = "图片尺寸过小";
+                    err = L.T("图片尺寸过小", "Image dimensions too small");
                     return false;
                 }
 
@@ -757,7 +757,7 @@ namespace NpcSocial
                 ICollection<byte> col = encodedObj as ICollection<byte>;
                 if (col == null || col.Count == 0)
                 {
-                    err = "马赛克图片编码失败";
+                    err = L.T("马赛克图片编码失败", "Failed to encode blurred image");
                     return false;
                 }
 
@@ -774,7 +774,7 @@ namespace NpcSocial
             }
             catch (Exception e)
             {
-                err = "打码失败：" + e.Message;
+                err = L.T("打码失败：", "Blur failed: ") + e.Message;
                 Plugin.Log.LogWarning("NpcSocial CreateFaceMosaicCopy error: " + e.Message);
                 return false;
             }
@@ -800,8 +800,8 @@ namespace NpcSocial
                 isAtHome = false;
             }
 
-            string stage = isAtHome ? "公寓" : StageNames.Display(PlayerData.stage.ToString());
-            string timeText = PlayerData.isdaytime ? "白天" : "夜晚";
+            string stage = isAtHome ? L.T("公寓", "Apartment") : StageNames.Display(PlayerData.stage.ToString());
+            string timeText = PlayerData.isdaytime ? L.T("白天", "Daytime") : L.T("夜晚", "Nighttime");
             ExposedParts eff = ExposureHelper.GetEffectiveExposedParts();
             bool exposed = ExposureHelper.IsPlayerActuallyExposed();
 
@@ -813,40 +813,52 @@ namespace NpcSocial
             if (!playerInFrame)
             {
                 desc = isAtHome
-                    ? (timeText + "在公寓房间里随手拍下的室内照片")
-                    : (timeText + "在" + stage + "拍下的环境风景照");
+                    ? L.T(timeText + "在公寓房间里随手拍下的室内照片", timeText + " indoor photo inside the apartment")
+                    : L.T(timeText + "在" + stage + "拍下的环境风景照", timeText + " scenery shot at " + stage);
                 return;
             }
 
             if (exposed)
             {
-                string partText = eff != ExposedParts.None ? eff.ToString() : "露出";
+                string partText = eff != ExposedParts.None ? eff.ToString() : L.T("露出", "exposure");
                 if (withCompanion)
                 {
-                    desc = timeText + "在" + stage + "和" + companion.Name + "待在一起时偷偷拍下的大尺度露出抓拍（" + partText + "）";
+                    desc = L.T(
+                        timeText + "在" + stage + "和" + companion.Name + "待在一起时偷偷拍下的大尺度露出抓拍（" + partText + "）",
+                        timeText + " daring exposure snapshot with " + companion.Name + " at " + stage + " (" + partText + ")");
                 }
                 else if (isAtHome)
                 {
-                    desc = timeText + "在公寓家里偷偷拍下的私密露出自拍（" + partText + "）";
+                    desc = L.T(
+                        timeText + "在公寓家里偷偷拍下的私密露出自拍（" + partText + "）",
+                        timeText + " private exposed selfie at home in the apartment (" + partText + ")");
                 }
                 else
                 {
-                    desc = timeText + "在" + stage + "冒险拍下的大尺度露出抓拍（" + partText + "）";
+                    desc = L.T(
+                        timeText + "在" + stage + "冒险拍下的大尺度露出抓拍（" + partText + "）",
+                        timeText + " risky public exposure snapshot at " + stage + " (" + partText + ")");
                 }
             }
             else
             {
                 if (withCompanion)
                 {
-                    desc = timeText + "在" + stage + "和" + companion.Name + "一起散步时拍下的留念";
+                    desc = L.T(
+                        timeText + "在" + stage + "和" + companion.Name + "一起散步时拍下的留念",
+                        timeText + " snapshot hanging out with " + companion.Name + " at " + stage);
                 }
                 else if (isAtHome)
                 {
-                    desc = timeText + "在公寓家里随手拍下的日常自拍";
+                    desc = L.T(
+                        timeText + "在公寓家里随手拍下的日常自拍",
+                        timeText + " casual selfie at home in the apartment");
                 }
                 else
                 {
-                    desc = timeText + "在" + stage + "随手拍下的自拍/现场照片";
+                    desc = L.T(
+                        timeText + "在" + stage + "随手拍下的自拍/现场照片",
+                        timeText + " selfie/snapshot at " + stage);
                 }
             }
         }

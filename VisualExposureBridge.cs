@@ -28,10 +28,10 @@ namespace NpcSocial
         public string DescribeVisibleParts()
         {
             List<string> parts = new List<string>();
-            if (SeeingCrotch) parts.Add("私处");
-            if (SeeingNipples) parts.Add("胸部");
-            if (SeeingPanties) parts.Add("内裤");
-            if (SeeingBra) parts.Add("内衣");
+            if (SeeingCrotch) parts.Add(L.T("私处", "Crotch"));
+            if (SeeingNipples) parts.Add(L.T("胸部", "Chest"));
+            if (SeeingPanties) parts.Add(L.T("内裤", "Panties"));
+            if (SeeingBra) parts.Add(L.T("内衣", "Bra"));
             return parts.Count > 0 ? string.Join("/", parts.ToArray()) : "";
         }
     }

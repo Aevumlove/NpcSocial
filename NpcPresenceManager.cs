@@ -38,7 +38,7 @@ namespace NpcSocial
         public static string ActiveDareDesc = "";
         public static float DareProgress;
         public static float DareGoal;
-        public static string LookoutStatusText = "四周安全";
+        public static string LookoutStatusText = "";
 
         private static Object_NPC activeNpc;
         private static Vector3 spawnPos;
@@ -88,12 +88,12 @@ namespace NpcSocial
         public static string StatusTextFor(string contactId)
         {
             if (!IsActiveFor(contactId)) return "";
-            if (Phase == VisitPhase.Walking) return "正在赶来...";
-            if (Phase == VisitPhase.Arrived) return "就在你身边";
-            if (Phase == VisitPhase.Following) return "正在一起逛街";
-            if (Phase == VisitPhase.Lookout) return "正在帮我望风";
-            if (Phase == VisitPhase.Intimate) return "亲密互动中";
-            if (Phase == VisitPhase.Leaving) return "正在离开";
+            if (Phase == VisitPhase.Walking) return L.T("正在赶来...", "Walking over...");
+            if (Phase == VisitPhase.Arrived) return L.T("就在你身边", "Right beside you");
+            if (Phase == VisitPhase.Following) return L.T("正在一起逛街", "Walking together");
+            if (Phase == VisitPhase.Lookout) return L.T("正在帮我望风", "Keeping lookout");
+            if (Phase == VisitPhase.Intimate) return L.T("亲密互动中", "Intimate");
+            if (Phase == VisitPhase.Leaving) return L.T("正在离开", "Leaving");
             return "";
         }
 
@@ -157,7 +157,7 @@ namespace NpcSocial
         public static bool TryGetActiveDistanceAndDir(out float distMeters, out string dirHint)
         {
             distMeters = 0f;
-            dirHint = "附近";
+            dirHint = L.T("附近", "Nearby");
             Vector3 npcPos;
             if (!TryGetActiveNpcPos(out npcPos)) return false;
             try
@@ -167,7 +167,7 @@ namespace NpcSocial
                 distMeters = delta.magnitude;
                 if (distMeters < 1.2f)
                 {
-                    dirHint = "正眼前";
+                    dirHint = L.T("正眼前", "Right here");
                     return true;
                 }
                 Vector3 dir = delta / distMeters;
@@ -175,11 +175,11 @@ namespace NpcSocial
                 GetCameraAxesXZ(out fwd, out right);
                 float df = Vector3.Dot(dir, fwd);
                 float dr = Vector3.Dot(dir, right);
-                if (df > 0.65f) dirHint = "正前方";
-                else if (df > 0.25f) dirHint = dr >= 0f ? "右前方" : "左前方";
-                else if (df < -0.55f) dirHint = "身后";
-                else if (df < -0.20f) dirHint = dr >= 0f ? "右后方" : "左后方";
-                else dirHint = dr >= 0f ? "右侧" : "左侧";
+                if (df > 0.65f) dirHint = L.T("正前方", "Ahead");
+                else if (df > 0.25f) dirHint = dr >= 0f ? L.T("右前方", "Front-right") : L.T("左前方", "Front-left");
+                else if (df < -0.55f) dirHint = L.T("身后", "Behind");
+                else if (df < -0.20f) dirHint = dr >= 0f ? L.T("右后方", "Back-right") : L.T("左后方", "Back-left");
+                else dirHint = dr >= 0f ? L.T("右侧", "Right") : L.T("左侧", "Left");
                 return true;
             }
             catch
@@ -193,17 +193,17 @@ namespace NpcSocial
             message = "";
             if (!IsActive || ActiveContact == null || activeNpc == null || !activeNpc.IsAlive())
             {
-                message = "当前没有在场的联系人";
+                message = L.T("当前没有在场的联系人", "No contact is currently present");
                 return false;
             }
             if (Phase == VisitPhase.Leaving)
             {
-                message = ActiveContact.Name + " 正在离开";
+                message = L.T(ActiveContact.Name + " 正在离开", ActiveContact.Name + " is leaving");
                 return false;
             }
             if (Phase == VisitPhase.Intimate)
             {
-                message = ActiveContact.Name + " 正在亲密互动中";
+                message = L.T(ActiveContact.Name + " 正在亲密互动中", ActiveContact.Name + " is in an intimate moment");
                 return false;
             }
 
@@ -238,7 +238,7 @@ namespace NpcSocial
 
                 CreateInteractArea(target);
                 lastDistSq = 9f;
-                message = "已将 " + ActiveContact.Name + " 召到你身前，转过视角就能看到她";
+                message = L.T("已将 " + ActiveContact.Name + " 召到你身前，转过视角就能看到她", "Summoned " + ActiveContact.Name + " right in front of you");
                 Notify(message);
                 Plugin.Log.LogInfo("NpcSocial: summoned " + ActiveContact.Name + " to player");
                 SocialOverlay.RefreshIfOpen();
@@ -246,7 +246,7 @@ namespace NpcSocial
             }
             catch (Exception e)
             {
-                message = "召唤失败：" + e.Message;
+                message = L.T("召唤失败：", "Summon failed: ") + e.Message;
                 return false;
             }
         }
@@ -275,24 +275,24 @@ namespace NpcSocial
             reason = "";
             if (contact == null)
             {
-                reason = "未选择联系人。";
+                reason = L.T("未选择联系人。", "No contact selected.");
                 return false;
             }
             if (IsActive)
             {
-                reason = "当前已有 " + ActiveContact.Name + " 在场，请先结束当前会面。";
+                reason = L.T("当前已有 " + ActiveContact.Name + " 在场，请先结束当前会面。", ActiveContact.Name + " is already here. Finish the current meetup first.");
                 return false;
             }
             if (PlayerData.stage == ExposureUnnoticed2.Master.Stage.StageType.None ||
                 PlayerData.stage == ExposureUnnoticed2.Master.Stage.StageType.Apart ||
                 NpcManager.Instance == null)
             {
-                reason = "当前在公寓或非公共区域，请先出门到街区/便利店/公园后再邀约。";
+                reason = L.T("当前在公寓或非公共区域，请先出门到街区/便利店/公园后再邀约。", "Step outside to a public area (Street / Store / Park) before inviting.");
                 return false;
             }
             if (PlayerData.stagechanged)
             {
-                reason = "场景正在切换中，请稍等一秒后再约。";
+                reason = L.T("场景正在切换中，请稍等一秒后再约。", "Stage is transitioning, please wait a second.");
                 return false;
             }
 
@@ -329,7 +329,7 @@ namespace NpcSocial
                 {
                     try { npcObj.Destroy(); } catch { }
                 }
-                reason = "当前场景无法生成角色，请换个室外或公共区域再试。";
+                reason = L.T("当前场景无法生成角色，请换个室外或公共区域再试。", "Cannot spawn NPC in this scene. Try another outdoor/public area.");
                 return false;
             }
 
@@ -389,12 +389,16 @@ namespace NpcSocial
             string distLog = Math.Round(Math.Sqrt(lastDistSq), 1) + "m";
             if (isAutoEncounter)
             {
-                Notify("在" + stageDisplay + "偶遇了 " + contact.Name + "，正在朝你走来（约 " + distLog + "）");
+                Notify(L.T(
+                    "在" + stageDisplay + "偶遇了 " + contact.Name + "，正在朝你走来（约 " + distLog + "）",
+                    "Bumped into " + contact.Name + " at " + stageDisplay + " — walking over (~" + distLog + ")"));
                 Plugin.Log.LogInfo("NpcSocial: auto encounter " + contact.Name + " at " + stageDisplay + " dist=" + distLog + " ref=" + npcObj.refCount);
             }
             else
             {
-                Notify(contact.Name + " 正在赶来" + stageDisplay + "找你（约 " + distLog + "）");
+                Notify(L.T(
+                    contact.Name + " 正在赶来" + stageDisplay + "找你（约 " + distLog + "）",
+                    contact.Name + " is heading to you at " + stageDisplay + " (~" + distLog + ")"));
                 ChatService.TriggerSystemEventReply(contact, "invite_coming", stageDisplay, false, SocialOverlay.RefreshIfOpen);
                 Plugin.Log.LogInfo("NpcSocial: spawned " + contact.Name + " at " + stageDisplay + " dist=" + distLog + " ref=" + npcObj.refCount);
             }
@@ -415,8 +419,8 @@ namespace NpcSocial
                 FinishWithGoodbye();
                 return;
             }
-            string name = ActiveContact != null ? ActiveContact.Name : "对方";
-            BeginLeaving(name + " 取消了这次碰面");
+            string name = ActiveContact != null ? ActiveContact.Name : L.T("对方", "They");
+            BeginLeaving(L.T(name + " 取消了这次碰面", name + " canceled the meetup"));
         }
 
         public static void Tick(float dt)
@@ -455,7 +459,7 @@ namespace NpcSocial
                 Plugin.Log.LogInfo("NpcSocial: visit lost (" + reasonTag + ") oldPhase=" + oldPhase + " name=" + (lostName ?? ""));
                 if (oldPhase != VisitPhase.Leaving && !string.IsNullOrEmpty(lostName))
                 {
-                    Notify("与 " + lostName + " 走散了");
+                    Notify(L.T("与 " + lostName + " 走散了", "Lost sight of " + lostName));
                     SocialOverlay.RefreshIfOpen();
                 }
                 return;
@@ -484,7 +488,7 @@ namespace NpcSocial
                     Phase = VisitPhase.Arrived;
                     phaseElapsed = 0f;
                     CreateInteractArea(npcPos);
-                    Notify(ActiveContact.Name + " 已到达身边，靠近按交互键互动");
+                    Notify(L.T(ActiveContact.Name + " 已到达身边，靠近按交互键互动", ActiveContact.Name + " arrived — get close and interact"));
                     Plugin.Log.LogInfo("NpcSocial: " + ActiveContact.Name + " arrived (dist=" + Math.Round(Math.Sqrt(d2), 1) + "m)");
                     SocialOverlay.RefreshIfOpen();
                     return;
@@ -492,7 +496,7 @@ namespace NpcSocial
 
                 if (phaseElapsed > 150f)
                 {
-                    BeginLeaving(ActiveContact.Name + " 没能顺利赶到，先回去了");
+                    BeginLeaving(L.T(ActiveContact.Name + " 没能顺利赶到，先回去了", ActiveContact.Name + " couldn't reach you and headed back"));
                     return;
                 }
 
@@ -554,7 +558,7 @@ namespace NpcSocial
                     activeNpc.AddWaypoint(playerPos, false);
                     activeNpc.SetStopped(false);
                     activeNpc.npc.stateModel.CurrentState = NpcStateModel.State.TraceSexPlayer;
-                    Notify(ActiveContact.Name + " 正在赶过来追上你");
+                    Notify(L.T(ActiveContact.Name + " 正在赶过来追上你", ActiveContact.Name + " is catching up to you"));
                     SocialOverlay.RefreshIfOpen();
                     return;
                 }
@@ -617,7 +621,7 @@ namespace NpcSocial
                     activeNpc.AddWaypoint(playerPos, false);
                     activeNpc.SetStopped(false);
                     activeNpc.npc.stateModel.CurrentState = NpcStateModel.State.TraceSexPlayer;
-                    Notify(ActiveContact.Name + " 结束望风，正赶过来追上你");
+                    Notify(L.T(ActiveContact.Name + " 结束望风，正赶过来追上你", ActiveContact.Name + " stopped lookout and is catching up"));
                     SocialOverlay.RefreshIfOpen();
                     return;
                 }
@@ -659,15 +663,17 @@ namespace NpcSocial
                             ActiveContact.Affection = Math.Min(100f, ActiveContact.Affection + 6f);
                             ActiveContact.Desire = Math.Min(100f, ActiveContact.Desire + 6f);
                             ActiveContact.Trust = Math.Min(100f, ActiveContact.Trust + 3f);
-                            ActiveContact.AddMemory("在" + StageNames.Display(PlayerData.stage.ToString()) + "有过一次难忘的亲密时刻");
+                            ActiveContact.AddMemory(L.T(
+                                "在" + StageNames.Display(PlayerData.stage.ToString()) + "有过一次难忘的亲密时刻",
+                                "Shared an unforgettable intimate moment at " + StageNames.Display(PlayerData.stage.ToString())));
                         }
                         SocialStore.SaveNow();
-                        Notify("与 " + ActiveContact.Name + " 结束了一段亲密时光");
+                        Notify(L.T("与 " + ActiveContact.Name + " 结束了一段亲密时光", "Finished an intimate moment with " + ActiveContact.Name));
                         ChatService.TriggerIntimateAfterglow(ActiveContact, StageNames.Display(PlayerData.stage.ToString()), true, SocialOverlay.RefreshIfOpen);
                     }
                     else if (ActiveContact != null)
                     {
-                        Notify(ActiveContact.Name + " 停了下来，等你接下来的安排");
+                        Notify(L.T(ActiveContact.Name + " 停了下来，等你接下来的安排", ActiveContact.Name + " paused and is waiting for you"));
                     }
                     SocialOverlay.RefreshIfOpen();
                 }
@@ -701,7 +707,7 @@ namespace NpcSocial
                 if (PlayerData.stagechanged || PlayerData.stage == ExposureUnnoticed2.Master.Stage.StageType.None) return;
                 if (PlayerData.stage == ExposureUnnoticed2.Master.Stage.StageType.Apart)
                 {
-                    Notify("在公寓门口与 " + pendingFollowContact.Name + " 挥手道别了");
+                    Notify(L.T("在公寓门口与 " + pendingFollowContact.Name + " 挥手道别了", "Waved goodbye to " + pendingFollowContact.Name + " at the apartment entrance"));
                     pendingFollowContact = null;
                     pendingFollowWait = 0f;
                     pendingDareType = "";
@@ -742,7 +748,7 @@ namespace NpcSocial
                     pendingDareDesc = "";
                     pendingDareProgress = 0f;
                     pendingDareGoal = 0f;
-                    Notify("在切图时与 " + c.Name + " 走散了");
+                    Notify(L.T("在切图时与 " + c.Name + " 走散了", "Got separated from " + c.Name + " while changing areas"));
                     return;
                 }
 
@@ -778,7 +784,7 @@ namespace NpcSocial
                 CreateInteractArea(spawn);
 
                 string stageDisplay = StageNames.Display(PlayerData.stage.ToString());
-                Notify(c.Name + " 跟着你一起来到了" + stageDisplay);
+                Notify(L.T(c.Name + " 跟着你一起来到了" + stageDisplay, c.Name + " followed you to " + stageDisplay));
                 ChatService.TriggerDateSpotEvent(c, stageDisplay, true, SocialOverlay.RefreshIfOpen);
                 Plugin.Log.LogInfo("NpcSocial: cross-stage follow respawned " + c.Name + " at " + stageDisplay);
                 SocialOverlay.RefreshIfOpen();
@@ -884,34 +890,42 @@ namespace NpcSocial
                     if (veOtherSeeing)
                     {
                         string veParts = ve.DescribeVisibleParts();
-                        LookoutStatusText = "已被视觉发现（" + (string.IsNullOrEmpty(veParts) ? "露出" : veParts) + "）！";
+                        LookoutStatusText = L.T(
+                            "已被视觉发现（" + (string.IsNullOrEmpty(veParts) ? "露出" : veParts) + "）！",
+                            "Spotted (" + (string.IsNullOrEmpty(veParts) ? "exposed" : veParts) + ")!");
                     }
                     else
                     {
-                        LookoutStatusText = (watched || anyOtherWatching) ? "有人看过来！" : "有人靠近！";
+                        LookoutStatusText = (watched || anyOtherWatching) ? L.T("有人看过来！", "Someone is looking!") : L.T("有人靠近！", "Someone is close!");
                     }
                     if (tierEscalated || (lookoutAlertCooldown <= 0f && (exposed || watched || anyOtherWatching)))
                     {
                         lookoutAlertCooldown = 14f;
-                        Notify("【望风警告】" + ActiveContact.Name + "：嘘！有人朝这边过来了，快整理好！");
+                        Notify(L.T(
+                            "【望风警告】" + ActiveContact.Name + "：嘘！有人朝这边过来了，快整理好！",
+                            "[Lookout Alert] " + ActiveContact.Name + ": Shh! Someone is coming this way, cover up!"));
                     }
                 }
                 else if (tier == 1)
                 {
-                    LookoutStatusText = "附近有路人";
+                    LookoutStatusText = L.T("附近有路人", "Passersby nearby");
                     if ((tierEscalated && (exposed || bestOtherD2 < 121f)) || (lookoutAlertCooldown <= 0f && exposed))
                     {
                         lookoutAlertCooldown = 20f;
-                        Notify("【望风提醒】" + ActiveContact.Name + "：附近有路人经过，先稳住别乱动。");
+                        Notify(L.T(
+                            "【望风提醒】" + ActiveContact.Name + "：附近有路人经过，先稳住别乱动。",
+                            "[Lookout Notice] " + ActiveContact.Name + ": Passerby walking nearby — hold steady."));
                     }
                 }
                 else
                 {
-                    LookoutStatusText = "四周安全";
+                    LookoutStatusText = L.T("四周安全", "All Clear");
                     if (recoveredToSafe && exposed)
                     {
                         lookoutAlertCooldown = 15f;
-                        Notify("【望风】" + ActiveContact.Name + "：这边视线暂时安全了，我继续帮你盯着路口。");
+                        Notify(L.T(
+                            "【望风】" + ActiveContact.Name + "：这边视线暂时安全了，我继续帮你盯着路口。",
+                            "[Lookout] " + ActiveContact.Name + ": Coast is clear for now, I'll keep watching."));
                     }
                 }
                 lastLookoutTier = tier;
@@ -988,7 +1002,9 @@ namespace NpcSocial
             }
             else
             {
-                Notify("【现场挑战】拍到了普通照片——需要再大胆一点或与 " + (ActiveContact != null ? ActiveContact.Name : "TA") + " 同框哦");
+                Notify(L.T(
+                    "【现场挑战】拍到了普通照片——需要再大胆一点或与 " + (ActiveContact != null ? ActiveContact.Name : "TA") + " 同框哦",
+                    "[Dare] Normal photo taken — needs to be bolder or include " + (ActiveContact != null ? ActiveContact.Name : "them") + " in frame"));
             }
         }
 
@@ -1002,7 +1018,9 @@ namespace NpcSocial
             DareGoal = 0f;
             RebuildInteractOptions();
             string stageDisplay = StageNames.Display(PlayerData.stage.ToString());
-            Notify("【挑战成功】完成了 " + ActiveContact.Name + " 的现场挑战（好感/欲望大幅提升）！");
+            Notify(L.T(
+                "【挑战成功】完成了 " + ActiveContact.Name + " 的现场挑战（好感/欲望大幅提升）！",
+                "[Dare Complete] Finished " + ActiveContact.Name + "'s dare (Affection & Desire up)!"));
             ChatService.TriggerDareResultReply(ActiveContact, doneDesc, stageDisplay, true, SocialOverlay.RefreshIfOpen);
         }
 
@@ -1037,7 +1055,7 @@ namespace NpcSocial
                 else
                 {
                     ExposedParts eff = ExposureHelper.GetEffectiveExposedParts();
-                    partStr = eff != ExposedParts.None ? eff.ToString() : "露出";
+                    partStr = eff != ExposedParts.None ? eff.ToString() : L.T("露出", "exposure");
                 }
                 caughtExposedCooldown = 90f;
                 string stageDisplay = StageNames.Display(PlayerData.stage.ToString());
@@ -1138,24 +1156,24 @@ namespace NpcSocial
             List<InteractMenuItemModel> list = new List<InteractMenuItemModel>();
             list.Add(new InteractMenuItemModel
             {
-                NameKey = "当面聊两句",
+                NameKey = L.T("当面聊两句", "Chat"),
                 OnClick = Il2CppActionFactory.From(OnChooseChatInPerson)
             });
             list.Add(new InteractMenuItemModel
             {
-                NameKey = Phase == VisitPhase.Following ? "原地等我" : "一起走会儿",
+                NameKey = Phase == VisitPhase.Following ? L.T("原地等我", "Wait Here") : L.T("一起走会儿", "Walk Together"),
                 OnClick = Il2CppActionFactory.From(OnChooseToggleFollow)
             });
             list.Add(new InteractMenuItemModel
             {
-                NameKey = "一起合照",
+                NameKey = L.T("一起合照", "Co-Photo"),
                 OnClick = Il2CppActionFactory.From(OnChooseCoPhoto)
             });
             if (CanUseLookout(ActiveContact))
             {
                 list.Add(new InteractMenuItemModel
                 {
-                    NameKey = Phase == VisitPhase.Lookout ? "取消望风" : "帮我望风",
+                    NameKey = Phase == VisitPhase.Lookout ? L.T("取消望风", "Stop Lookout") : L.T("帮我望风", "Keep Lookout"),
                     OnClick = Il2CppActionFactory.From(OnChooseToggleLookout)
                 });
             }
@@ -1163,22 +1181,22 @@ namespace NpcSocial
             {
                 list.Add(new InteractMenuItemModel
                 {
-                    NameKey = string.IsNullOrEmpty(ActiveDareType) ? "接个现场挑战" : "放弃当前挑战",
+                    NameKey = string.IsNullOrEmpty(ActiveDareType) ? L.T("接个现场挑战", "Take a Dare") : L.T("放弃当前挑战", "Drop Dare"),
                     OnClick = Il2CppActionFactory.From(OnChooseToggleDare)
                 });
             }
             if (Plugin.EnableIntimateMode != null && Plugin.EnableIntimateMode.Value
-                && ActiveContact != null && ActiveContact.StageLabel() == "亲密")
+                && ActiveContact != null && ActiveContact.IsIntimate())
             {
                 list.Add(new InteractMenuItemModel
                 {
-                    NameKey = HasNativeIntimateMesh() ? "亲密互动" : "亲密贴近",
+                    NameKey = HasNativeIntimateMesh() ? L.T("亲密互动", "Intimate Action") : L.T("亲密贴近", "Get Close"),
                     OnClick = Il2CppActionFactory.From(OnChooseIntimate)
                 });
             }
             list.Add(new InteractMenuItemModel
             {
-                NameKey = "先告别",
+                NameKey = L.T("先告别", "Goodbye"),
                 OnClick = Il2CppActionFactory.From(OnChooseGoodbye)
             });
 
@@ -1321,7 +1339,7 @@ namespace NpcSocial
             string pErr;
             if (!PhotoCameraDirector.StartCamera(false, CameraReturnMode.None, "", out pErr))
             {
-                Notify(string.IsNullOrEmpty(pErr) ? "无法进入拍照模式" : pErr);
+                Notify(string.IsNullOrEmpty(pErr) ? L.T("无法进入拍照模式", "Cannot enter camera mode") : pErr);
             }
         }
 
@@ -1333,7 +1351,7 @@ namespace NpcSocial
                 Phase = VisitPhase.Arrived;
                 phaseElapsed = 0f;
                 RebuildInteractOptions();
-                Notify(ActiveContact.Name + " 收起望风状态，回到你身边");
+                Notify(L.T(ActiveContact.Name + " 收起望风状态，回到你身边", ActiveContact.Name + " stopped lookout and returned beside you"));
                 SocialOverlay.RefreshIfOpen();
             }
             else
@@ -1342,12 +1360,12 @@ namespace NpcSocial
                 phaseElapsed = 0f;
                 lookoutAlertCooldown = 0f;
                 lastLookoutTier = -1;
-                LookoutStatusText = "四周安全";
+                LookoutStatusText = L.T("四周安全", "All Clear");
                 TrySetPhone(false);
                 activeNpc.SetStopped(true);
                 activeNpc.npc.stateModel.CurrentState = NpcStateModel.State.TurnAround;
                 RebuildInteractOptions();
-                Notify(ActiveContact.Name + "：放心，我帮你盯着四周，有动静立刻提醒你！");
+                Notify(L.T(ActiveContact.Name + "：放心，我帮你盯着四周，有动静立刻提醒你！", ActiveContact.Name + ": Relax, I'll watch the street and warn you right away!"));
                 SocialOverlay.RefreshIfOpen();
             }
         }
@@ -1363,7 +1381,7 @@ namespace NpcSocial
                 DareProgress = 0f;
                 DareGoal = 0f;
                 RebuildInteractOptions();
-                Notify("已放弃挑战：" + oldDesc);
+                Notify(L.T("已放弃挑战：" + oldDesc, "Dropped dare: " + oldDesc));
                 ChatService.TriggerDareResultReply(ActiveContact, oldDesc, StageNames.Display(PlayerData.stage.ToString()), false, SocialOverlay.RefreshIfOpen);
                 SocialOverlay.RefreshIfOpen();
                 return;
@@ -1373,21 +1391,21 @@ namespace NpcSocial
             if (pick == 0)
             {
                 ActiveDareType = "expose_hold";
-                ActiveDareDesc = "在 TA 注视下保持大胆露出 5 秒";
+                ActiveDareDesc = L.T("在 TA 注视下保持大胆露出 5 秒", "Stay boldly exposed in front of them for 5s");
                 DareProgress = 0f;
                 DareGoal = 5f;
             }
             else if (pick == 1)
             {
                 ActiveDareType = "public_photo";
-                ActiveDareDesc = "按 P 拍一张同框合照或 18+ 现场照";
+                ActiveDareDesc = L.T("按 P 拍一张同框合照或 18+ 现场照", "Press P to take a co-photo or 18+ outdoor snap");
                 DareProgress = 0f;
                 DareGoal = 1f;
             }
             else
             {
                 ActiveDareType = "walk_spot";
-                ActiveDareDesc = "在室外一起大胆漫步 25 米";
+                ActiveDareDesc = L.T("在室外一起大胆漫步 25 米", "Walk 25m together outdoors while daring");
                 DareProgress = 0f;
                 DareGoal = 25f;
                 try { lastWalkSamplePos = PlayerData.position; } catch { }
@@ -1408,16 +1426,16 @@ namespace NpcSocial
                 }
             }
             RebuildInteractOptions();
-            Notify("【接到现场挑战】" + ActiveContact.Name + "：" + ActiveDareDesc);
+            Notify(L.T("【接到现场挑战】" + ActiveContact.Name + "：" + ActiveDareDesc, "[Dare Accepted] " + ActiveContact.Name + ": " + ActiveDareDesc));
             SocialOverlay.RefreshIfOpen();
         }
 
         private static void OnChooseIntimate()
         {
             if (ActiveContact == null || activeNpc == null || !activeNpc.IsAlive()) return;
-            if (Plugin.EnableIntimateMode == null || !Plugin.EnableIntimateMode.Value || ActiveContact.StageLabel() != "亲密")
+            if (Plugin.EnableIntimateMode == null || !Plugin.EnableIntimateMode.Value || !ActiveContact.IsIntimate())
             {
-                Notify("当前尚未解锁该阶段亲密互动");
+                Notify(L.T("当前尚未解锁该阶段亲密互动", "Intimate actions are not unlocked yet"));
                 return;
             }
 
@@ -1451,10 +1469,10 @@ namespace NpcSocial
                 ActiveContact.Affection = Math.Min(100f, ActiveContact.Affection + 4f);
                 ActiveContact.Desire = Math.Min(100f, ActiveContact.Desire + 5f);
                 ActiveContact.Trust = Math.Min(100f, ActiveContact.Trust + 3f);
-                ActiveContact.AddMemory("在" + stDisplay + "和真菜香亲密贴近了一会儿");
+                ActiveContact.AddMemory(L.T("在" + stDisplay + "和真菜香亲密贴近了一会儿", "Shared a close tender moment with Manaka at " + stDisplay));
             }
             SocialStore.SaveNow();
-            Notify(ActiveContact.Name + " 轻轻靠了过来，贴近你低声说了句悄悄话");
+            Notify(L.T(ActiveContact.Name + " 轻轻靠了过来，贴近你低声说了句悄悄话", ActiveContact.Name + " leaned in close and whispered softly"));
             ChatService.TriggerIntimateAfterglow(ActiveContact, stDisplay, false, SocialOverlay.RefreshIfOpen);
         }
 
@@ -1471,7 +1489,7 @@ namespace NpcSocial
                 activeNpc.SetStopped(false);
                 activeNpc.npc.stateModel.CurrentState = NpcStateModel.State.TraceSexPlayer;
                 RebuildInteractOptions();
-                Notify(ActiveContact.Name + " 开始陪你一起散步");
+                Notify(L.T(ActiveContact.Name + " 开始陪你一起散步", ActiveContact.Name + " started walking with you"));
                 SocialOverlay.RefreshIfOpen();
             }
             else if (Phase == VisitPhase.Following)
@@ -1481,7 +1499,7 @@ namespace NpcSocial
                 activeNpc.SetStopped(true);
                 activeNpc.npc.stateModel.CurrentState = NpcStateModel.State.TurnAround;
                 RebuildInteractOptions();
-                Notify(ActiveContact.Name + " 在原地等你");
+                Notify(L.T(ActiveContact.Name + " 在原地等你", ActiveContact.Name + " is waiting here"));
                 SocialOverlay.RefreshIfOpen();
             }
         }
@@ -1511,13 +1529,16 @@ namespace NpcSocial
                     contact.Affection = Math.Min(100f, contact.Affection + gain);
                     contact.Trust = Math.Min(100f, contact.Trust + 3f);
                     contact.LastVisitUnix = SocialStore.NowUnix();
-                    contact.AddMemory(
+                    contact.AddMemory(L.T(
                         "在" + stageDisplay + "见了面" +
                         (talked ? "并当面聊了一会儿" : "并打了个招呼") +
-                        "（第" + contact.Visits + "次见面）");
+                        "（第" + contact.Visits + "次见面）",
+                        "Met up at " + stageDisplay +
+                        (talked ? " and chatted face-to-face" : " and said hi") +
+                        " (Visit #" + contact.Visits + ")"));
                 }
                 SocialStore.SaveNow();
-                Notify("与 " + contact.Name + " 道别了（好感 +" + (int)gain + "）");
+                Notify(L.T("与 " + contact.Name + " 道别了（好感 +" + (int)gain + "）", "Said goodbye to " + contact.Name + " (Affection +" + (int)gain + ")"));
                 ChatService.TriggerSystemEventReply(contact, "after_goodbye", stageDisplay, talked, SocialOverlay.RefreshIfOpen);
             }
 

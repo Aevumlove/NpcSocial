@@ -10,14 +10,21 @@ using SFM_custom_mission_v2.UI;
 
 namespace NpcSocial
 {
-    [BepInPlugin("NpcSocial", "NpcSocial", "0.1.4")]
+    [BepInPlugin("NpcSocial", "NpcSocial", "0.1.5")]
     [BepInDependency("SFM_custom_mission_v2", BepInDependency.DependencyFlags.HardDependency)]
     [BepInDependency("PhotoMode", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BasePlugin
     {
+#if DEFAULT_LANG_EN
+        internal const string DefaultLanguage = "en";
+#else
+        internal const string DefaultLanguage = "zh";
+#endif
+
         internal static ManualLogSource Log;
         internal static ConfigFile PluginConfig;
         internal static Harmony HarmonyInstance;
+        internal static ConfigEntry<string> Language;
         internal static ConfigEntry<string> ToggleKey;
         internal static ConfigEntry<string> CameraKey;
         internal static ConfigEntry<bool> BlockGameShortcuts;
@@ -55,6 +62,12 @@ namespace NpcSocial
         {
             Log = base.Log;
             PluginConfig = base.Config;
+
+            Language = base.Config.Bind<string>(
+                "General",
+                "Language",
+                DefaultLanguage,
+                "UI and AI prompt language: zh (Simplified Chinese) or en (English). Can also be switched in Settings.");
 
             ToggleKey = base.Config.Bind<string>(
                 "Controls",
